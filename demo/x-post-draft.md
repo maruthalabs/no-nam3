@@ -1,12 +1,30 @@
-# X submission post draft
+# X submission thread draft (post from @youethereum)
 
-primary (numbers source-checked):
+Contest mechanics: post demo + repo on X, tag @onkeiki and @MonidHQ, then submit the form with the post link. Post as a thread: main post carries the demo video, replies carry the repo, the proof, and the extras.
 
-Killed Brand24 Individual, $249/mo, 12-hour updates, TikTok excluded. no nam3 checks hourly via Monid and texts me first on iMessage. Demo + repo below @onkeiki @MonidHQ
+## Post 1 (main, attach demo video)
 
-attach: demo video, then repo link https://github.com/maruthalabs/no-nam3 in the first reply or the post body if it fits.
+Killed Brand24 Individual: $249/mo, updates every 12 hours, TikTok excluded.
 
-voiceover lines (trimmed to the demo script beats):
+no nam3 checks hourly via Monid and texts me first on iMessage when a mention starts spreading. One tap drafts the response.
+
+Demo below. Repo in the thread. @onkeiki @MonidHQ
+
+## Post 2 (reply: repo + how it works)
+
+Repo: https://github.com/maruthalabs/no-nam3
+
+How it works: Keiki runs the iMessage line and the agent. Every hour it checks TikTok and Reddit through Monid at $0, ranks mentions by pace against the median mention, and texts first on a spike. Reply A and it drafts your response from the post's own words. 7am digest every morning.
+
+## Post 3 (reply: proof)
+
+Proof, not promises: on real Monid TikTok data for Solawave, no nam3 ranked 8 live mentions and flagged the strongest at pace index 59,677 with 1,606,890 likes. The screenshots in the repo show the exact bubbles that run produced. 26 unit tests, strict typecheck clean, every data run refuses any price above $0.
+
+## Post 4 (reply: extras + close)
+
+It also watches a competitor and puts one plain comparison line in every digest, and it recaps the week on request. Brand24's entry plan needs $349/mo before TikTok even shows up. no nam3 does it hourly, inside iMessage, for $0 in data costs.
+
+## Voiceover lines for the demo video (trimmed to the demo script beats)
 
 1. I canceled Brand24 Individual. It cost two hundred forty-nine dollars a month, checked every twelve hours, and left out TikTok.
 2. Now no nam3 checks TikTok and Reddit every hour through Monid, and it texts me first on iMessage when a mention starts spreading.
