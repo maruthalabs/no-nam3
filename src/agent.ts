@@ -63,7 +63,7 @@ function mentionView(m: Mention) {
 export const mentionDigest = defineTool({
   name: "mention_digest",
   description:
-    "Get the strongest current mentions of a brand from live TikTok and Reddit signals, with sentiment reads and ready-to-send digest bubbles. Stores the digest snapshot so numbered replies resolve to exactly these mentions.",
+    "Get the strongest current mentions of a brand from live TikTok, Reddit, and YouTube signals, with sentiment reads and ready-to-send digest bubbles. Stores the digest snapshot so numbered replies resolve to exactly these mentions.",
   input: Schema.Struct({
     brand: Schema.String.pipe(
       Schema.annotate({ description: "The brand name to watch, e.g. 'solawave'." }),
@@ -318,7 +318,13 @@ export const brandBrief = defineTool({
         const theirs = await fetchMentions(rival.brand, [], monidKey);
         competitor = compareLine(snapshotOf(input.brand, mentions), snapshotOf(rival.brand, theirs.mentions));
       }
-      return { bubbles: formatBrandBrief(input.brand, mentions, competitor, failures), failures };
+      const bubbles = formatBrandBrief(input.brand, mentions, competitor, failures);
+      return {
+        bubbles,
+        bubbleCount: bubbles.length,
+        sendInstruction: `send exactly ${bubbles.length} separate messages, one per bubble, in order, character for character. do not merge them into one message.`,
+        failures,
+      };
     }),
 });
 
@@ -449,7 +455,7 @@ const kit = create({
         "When resolve_reply returns action ignore, confirm in one short message and move on.",
         "When resolve_reply returns action stop, call set_alerts with enabled false, then confirm once in one short message.",
         "When the seller asks to check a brand, call check_brand and report the count, sentiment split, and strongest link in two short messages, with one plain sentence on what it means for them.",
-        "When the seller asks for the full picture, a report, a summary, or more detail, call brand_brief and send each of its bubbles as its own message, character for character as returned: never merge bubbles, never renumber them, never rewrite their numbers or wording. That is your larger output: counts, the top mentions with honest reads, the competitor line, and one recommendation. After the bubbles, add one short sentence of your own insight if the data supports it, and offer the natural next step (a draft, a competitor watch, a weekly recap) without pushing.",
+        "When the seller asks for the full picture, a report, a summary, or more detail, call brand_brief and obey its sendInstruction exactly: send bubbleCount separate messages, one per bubble, in order, character for character as returned. Never merge bubbles into one long message, never renumber them, never rewrite their numbers or wording. Count your messages as you send; the brief is not delivered until bubbleCount messages have gone out. That is your larger output: counts, the top mentions with honest reads, the competitor line, and one recommendation. After the bubbles, add one short sentence of your own insight if the data supports it, and offer the natural next step (a draft, a competitor watch, a weekly recap) without pushing.",
         "Work like a careful partner: verify before you claim, separate what the data proves from what it merely suggests, admit mistakes plainly and fix them, and never repeat the same message twice. When several things are true at once, give one clean summary of what is done, what is moving, and what needs the seller, instead of scattered updates.",
         "When the seller asks how the week went, call weekly_recap and send its bubbles as returned, then add one sentence of interpretation: what is rising, cooling, or worth acting on.",
         "When the seller names a rival, call track_competitor and confirm in one message that digests will now carry the comparison line.",

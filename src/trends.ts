@@ -3,7 +3,7 @@
 
 export interface TrendSignal {
   topic: string; // the searched brand keyword
-  source: "tiktok" | "reddit";
+  source: "tiktok" | "reddit" | "youtube";
   url: string;
   text: string; // caption or title, used for the sentiment read
   views: number;
@@ -28,7 +28,7 @@ export function scoreSignal(s: TrendSignal): number {
 // no engagement stay visible at pace index 0 instead of vanishing.
 function normalizedScores(signals: TrendSignal[]): Map<TrendSignal, number> {
   const out = new Map<TrendSignal, number>();
-  for (const source of ["tiktok", "reddit"] as const) {
+  for (const source of ["tiktok", "reddit", "youtube"] as const) {
     const group = signals.filter((s) => s.source === source);
     const raws = group.map(scoreSignal).filter((v) => v > 0).sort((a, b) => a - b);
     if (raws.length === 0) {
@@ -175,7 +175,7 @@ export function formatMentionAlert(brand: string, m: Mention, failures: string[]
         ? "reads positive"
         : "is spreading";
   const note =
-    failures.length > 0 ? `\na small note: ${failures.join(", ")} is having trouble right now, so this reads the other source only.` : "";
+    failures.length > 0 ? `\na small note: ${failures.join(", ")} is having trouble right now, so this reads the other sources only.` : "";
   return [
     `hi, a ${m.source} post about ${brand} ${tone} (${momentumLabel(m.velocity)}, ${m.likes.toLocaleString("en-US")} likes). thought you would want to see it:\n${m.url}${note}`,
     "reply A and i will happily draft a response for you. reply I if you would rather skip it.",
@@ -212,7 +212,7 @@ export function formatBrandBrief(
         : "my honest read: things look steady. i will keep watching hourly and only text you when something truly moves.";
   bubbles.push(competitorLine ? `${competitorLine}\n${advice}` : advice);
   if (failures.length > 0) {
-    bubbles[bubbles.length - 1] += `\na small note: ${failures.join(", ")} is having trouble right now, so this reads the other source only.`;
+    bubbles[bubbles.length - 1] += `\na small note: ${failures.join(", ")} is having trouble right now, so this reads the other sources only.`;
   }
   return bubbles;
 }
@@ -318,7 +318,7 @@ export function formatDigest(
   }
   const note =
     status.failures.length > 0
-      ? `\na small note: ${status.failures.join(", ")} is having trouble right now, so this reads the other source only.`
+      ? `\na small note: ${status.failures.join(", ")} is having trouble right now, so this reads the other sources only.`
       : "";
   if (fresh.length === 0) {
     const top = mentions[0];

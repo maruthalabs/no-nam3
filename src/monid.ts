@@ -8,8 +8,11 @@
 // GET /v1/runs/<id> -> {status:"COMPLETED", output:{videos:[...]}, actualCost}
 // TikTok search body: {query, limit, postedWithin, sortBy}; video fields:
 // id, url, text, likes, comments, shares, views, postedAt, thumbnailUrl.
-// Reddit search endpoint /free/reddit/search confirmed in the local Reddit
-// connector; its output shape is parsed defensively below.
+// Reddit search endpoint /free/reddit/search verified live 2026-12-12:
+// output.posts[] with fields id, url, author{handle}, title, subreddit,
+// text, likes, comments, postedAt, thumbnailUrl. likes, comments, and
+// postedAt can be null; a post with no readable date is kept with a
+// conservative 72h age so it can surface in digests without spiking.
 
 import type { TrendSignal } from "./trends.ts";
 
@@ -158,7 +161,13 @@ export async function tiktokSignals(keyword: string, key: string): Promise<Trend
 }
 
 interface RedditPost {
+  id?: string;
   title?: string;
+  text?: string | null;
+  likes?: number | null;
+  comments?: number | null;
+  postedAt?: string | null;
+  thumbnailUrl?: string | null;
   score?: number;
   upvotes?: number;
   num_comments?: number;
@@ -169,35 +178,88 @@ interface RedditPost {
   url?: string;
 }
 
-export async function redditSignals(keyword: string, key: string): Promise<TrendSignal[]> {
-  const endpoint = await discoverEndpoint("reddit search posts", "/free/reddit/search", key);
-  const output = (await runFree(
-    endpoint,
-    { query: keyword, limit: 20 },
-    key,
-  )) as { posts?: RedditPost[]; items?: RedditPost[] } | RedditPost[];
-  const posts = Array.isArray(output) ? output : (output.posts ?? output.items ?? []);
+// Pure parse of the verified Reddit output shape, exported for tests.
+// Null likes/comments/postedAt are real API behavior, not failures.
+export function parseRedditPosts(output: unknown, keyword: string): TrendSignal[] {
+  const posts: RedditPost[] = Array.isArray(output)
+    ? (output as RedditPost[])
+    : (((output as { posts?: RedditPost[]; items?: RedditPost[] }).posts ??
+        (output as { items?: RedditPost[] }).items ??
+        []) as RedditPost[]);
   const out: TrendSignal[] = [];
   for (const p of posts) {
+    const url = p.url ?? (p.permalink ? `https://www.reddit.com${p.permalink.startsWith("/") ? "" : "/"}${p.permalink}` : "");
+    if (!url) continue;
     const ageHours =
+      ageHoursFromIso(p.postedAt) ??
       ageHoursFromIso(p.createdAt) ??
       (typeof p.created_utc === "number"
         ? Math.max(0, (Date.now() / 1000 - p.created_utc) / 3600)
-        : null);
-    const url = p.url ?? (p.permalink ? `https://www.reddit.com${p.permalink.startsWith("/") ? "" : "/"}${p.permalink}` : "");
-    if (!url || ageHours === null) continue;
+        : 72);
+    const text = [p.title, p.text].filter((s): s is string => typeof s === "string" && s.length > 0).join(" ");
     out.push({
       topic: keyword,
       source: "reddit",
       url,
-      text: p.title ?? "",
+      text,
       views: 0,
-      likes: Math.max(0, p.score ?? p.upvotes ?? 0),
-      comments: p.num_comments ?? p.commentCount ?? 0,
+      likes: Math.max(0, p.likes ?? p.score ?? p.upvotes ?? 0),
+      comments: Math.max(0, p.comments ?? p.num_comments ?? p.commentCount ?? 0),
       ageHours,
+      thumbnailUrl: p.thumbnailUrl ?? undefined,
     });
   }
   return out;
+}
+
+export async function redditSignals(keyword: string, key: string): Promise<TrendSignal[]> {
+  const endpoint = await discoverEndpoint("reddit search posts", "/free/reddit/search", key);
+  const output = await runFree(endpoint, { query: keyword, limit: 20 }, key);
+  return parseRedditPosts(output, keyword);
+}
+
+interface YouTubeVideo {
+  id?: string;
+  url?: string;
+  title?: string;
+  text?: string;
+  likes?: number | null;
+  comments?: number | null;
+  views?: number | null;
+  postedAt?: string | null;
+  thumbnailUrl?: string | null;
+}
+
+// Pure parse of the verified YouTube output shape (live 2026-12-12):
+// output.videos[] with real views, likes, comments, and postedAt.
+export function parseYouTubeVideos(output: unknown, keyword: string): TrendSignal[] {
+  const videos: YouTubeVideo[] = Array.isArray(output)
+    ? (output as YouTubeVideo[])
+    : (((output as { videos?: YouTubeVideo[] }).videos ?? []) as YouTubeVideo[]);
+  const out: TrendSignal[] = [];
+  for (const v of videos) {
+    if (!v.url) continue;
+    const ageHours = ageHoursFromIso(v.postedAt) ?? 72;
+    const text = [v.title, v.text].filter((s): s is string => typeof s === "string" && s.length > 0).join(" ");
+    out.push({
+      topic: keyword,
+      source: "youtube",
+      url: v.url,
+      text,
+      views: Math.max(0, v.views ?? 0),
+      likes: Math.max(0, v.likes ?? 0),
+      comments: Math.max(0, v.comments ?? 0),
+      ageHours,
+      thumbnailUrl: v.thumbnailUrl ?? undefined,
+    });
+  }
+  return out;
+}
+
+export async function youtubeSignals(keyword: string, key: string): Promise<TrendSignal[]> {
+  const endpoint = await discoverEndpoint("youtube search videos", "/free/youtube/search", key);
+  const output = await runFree(endpoint, { query: keyword, limit: 10 }, key);
+  return parseYouTubeVideos(output, keyword);
 }
 
 // Collects every source and reports failures by name. A source that throws
@@ -206,14 +268,17 @@ export async function collectSignals(keywords: string[], key: string): Promise<C
   const signals: TrendSignal[] = [];
   const failures: string[] = [];
   for (const keyword of keywords) {
-    const [tt, rd] = await Promise.allSettled([
+    const [tt, rd, yt] = await Promise.allSettled([
       tiktokSignals(keyword, key),
       redditSignals(keyword, key),
+      youtubeSignals(keyword, key),
     ]);
     if (tt.status === "fulfilled") signals.push(...tt.value);
     else if (!failures.includes("tiktok")) failures.push("tiktok");
     if (rd.status === "fulfilled") signals.push(...rd.value);
     else if (!failures.includes("reddit")) failures.push("reddit");
+    if (yt.status === "fulfilled") signals.push(...yt.value);
+    else if (!failures.includes("youtube")) failures.push("youtube");
   }
   return { signals, failures };
 }

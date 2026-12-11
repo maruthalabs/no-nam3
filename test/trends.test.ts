@@ -243,3 +243,85 @@ describe("isFreshEnough", () => {
     expect(isFreshEnough(sig({ ageHours: 100 }), 7)).toBe(true);
   });
 });
+
+import { parseRedditPosts } from "../src/monid.ts";
+
+describe("parseRedditPosts (verified live shape 2026-12-12)", () => {
+  test("keeps posts whose likes, comments, and postedAt are null", () => {
+    const out = parseRedditPosts(
+      {
+        posts: [
+          {
+            id: "1yepmad",
+            url: "https://www.reddit.com/r/samsunggalaxy/comments/1yepmad/",
+            title: "Yeah Samsung has cooked again with One UI 9.5! Woow!",
+            text: null,
+            likes: null,
+            comments: null,
+            postedAt: null,
+          },
+        ],
+      },
+      "samsung",
+    );
+    expect(out.length).toBe(1);
+    expect(out[0].source).toBe("reddit");
+    expect(out[0].likes).toBe(0);
+    expect(out[0].ageHours).toBe(72);
+    expect(out[0].text).toContain("One UI 9.5");
+  });
+
+  test("uses real counts and dates when present, drops url-less posts", () => {
+    const out = parseRedditPosts(
+      {
+        posts: [
+          {
+            url: "https://www.reddit.com/r/x/comments/2/",
+            title: "battery died in a week, kecewa",
+            text: "second unit same problem",
+            likes: 42,
+            comments: 7,
+            postedAt: new Date(Date.now() - 3_600_000).toISOString(),
+          },
+          { title: "no link here" },
+        ],
+      },
+      "samsung",
+    );
+    expect(out.length).toBe(1);
+    expect(out[0].likes).toBe(42);
+    expect(out[0].comments).toBe(7);
+    expect(out[0].ageHours).toBeLessThan(2);
+    expect(out[0].text).toContain("second unit");
+  });
+});
+
+import { parseYouTubeVideos } from "../src/monid.ts";
+
+describe("parseYouTubeVideos (verified live shape 2026-12-12)", () => {
+  test("parses real counts and dates, joins title and text", () => {
+    const out = parseYouTubeVideos(
+      {
+        videos: [
+          {
+            id: "L4bbM5jyGZ4",
+            url: "https://www.youtube.com/watch?v=L4bbM5jyGZ4",
+            title: "All Samsung Galaxy: Hard Reset",
+            text: "if your phone is asking for PIN",
+            likes: 8206,
+            comments: 280,
+            views: 1521679,
+            postedAt: "2025-01-14T17:42:14.000Z",
+          },
+          { title: "no url" },
+        ],
+      },
+      "samsung",
+    );
+    expect(out.length).toBe(1);
+    expect(out[0].source).toBe("youtube");
+    expect(out[0].views).toBe(1521679);
+    expect(out[0].text).toContain("Hard Reset");
+    expect(out[0].ageHours).toBeGreaterThan(24);
+  });
+});

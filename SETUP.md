@@ -53,7 +53,7 @@ and the platform always tell the same story. The source of truth is
 
 ## Data
 
-- source: Monid free tier endpoints for TikTok and Reddit search.
+- source: Monid free tier endpoints for TikTok, Reddit, and YouTube search (all three verified live at $0).
 - price guard: every call inspects first and refuses any price that is not
   exactly 0. caps: 50 calls per hour, 200 per day, shared across endpoints.
 - pace index: a mention's likes-per-hour against the median mention in the

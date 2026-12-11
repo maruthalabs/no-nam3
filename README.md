@@ -8,13 +8,13 @@ An iMessage agent that kills the brand-monitoring subscription.
 
 ## The use case
 
-A small brand or marketplace seller cannot watch TikTok and Reddit all day. The dashboard they pay for checks in every 12 hours. A complaint or a viral praise post is noticed long after the moment to respond has passed.
+A small brand or marketplace seller cannot watch TikTok, Reddit, and YouTube all day. The dashboard they pay for checks in every 12 hours. A complaint or a viral praise post is noticed long after the moment to respond has passed.
 
 no nam3 watches for them. It checks every hour, texts first when a mention starts spreading, and turns one tap into a ready response draft. The owner never opens a dashboard. Everything happens in iMessage, where they already are.
 
 Brand24's entry plan costs $249 a month for 3 keywords and 2,000 mentions. It updates only every 12 hours. TikTok stays out until the $349 Team plan. A small brand can be getting ratioed for half a day before its paid dashboard notices.
 
-no nam3 texts first instead. It checks TikTok and Reddit every hour through Monid. The moment a mention of your brand starts spreading, you get a text with the post, its pace, and a sentiment read. Reply `A` and it drafts your response from the post's actual words.
+no nam3 texts first instead. It checks TikTok, Reddit, and YouTube every hour through Monid. The moment a mention of your brand starts spreading, you get a text with the post, its pace, and a sentiment read. Reply `A` and it drafts your response from the post's actual words.
 
 Every morning at 7am local time it sends the overnight digest. The digest counts the mentions, splits them by sentiment, and puts the strongest ones first. Name a competitor once and every digest carries one plain comparison line: their mention volume and complaint balance against yours. Ask how the week went and it recaps the stretch: totals, sentiment balance, whether volume is rising or cooling, and the strongest mention.
 
