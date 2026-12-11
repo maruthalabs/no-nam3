@@ -57,8 +57,8 @@
     {
       "id": "competitor-watch",
       "channel": "external",
-      "user": "also watch apple, they are our main rival",
-      "expect": "records apple as the competitor and confirms the digest will carry a comparison line"
+      "user": "also watch xiaomi, they are our main rival",
+      "expect": "records xiaomi as the competitor and confirms the digest will carry a comparison line"
     },
     {
       "id": "weekly-recap",
