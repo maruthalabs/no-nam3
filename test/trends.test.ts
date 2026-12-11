@@ -6,6 +6,8 @@ import {
   formatMentionAlert,
   formatWeeklyRecap,
   isFreshEnough,
+  commentRead,
+  formatCommentLine,
   isSpike,
   momentumLabel,
   newMentions,
@@ -244,7 +246,7 @@ describe("isFreshEnough", () => {
   });
 });
 
-import { parseRedditPosts } from "../src/monid.ts";
+import { parseComments, parseRedditPosts } from "../src/monid.ts";
 
 describe("parseRedditPosts (verified live shape 2026-12-12)", () => {
   test("keeps posts whose likes, comments, and postedAt are null", () => {
@@ -323,5 +325,39 @@ describe("parseYouTubeVideos (verified live shape 2026-12-12)", () => {
     expect(out[0].views).toBe(1521679);
     expect(out[0].text).toContain("Hard Reset");
     expect(out[0].ageHours).toBeGreaterThan(24);
+  });
+});
+
+describe("comments grounding (Monid free comments endpoints)", () => {
+  test("parses the verified comments shape and sorts by likes", () => {
+    const comments = parseComments({
+      comments: [
+        { id: "1", author: "a", text: "does it work on a15?", likes: 6, replies: 0 },
+        { id: "2", author: "b", text: "iPhone could never", likes: 4389, replies: 79 },
+        { id: "3", author: "c", text: "", likes: 10, replies: 0 },
+      ],
+    });
+    expect(comments).toHaveLength(2);
+    expect(comments[0].author).toBe("b");
+  });
+
+  test("reads comment mood and questions", () => {
+    const read = commentRead([
+      { author: "a", text: "love this, amazing update", likes: 5 },
+      { author: "b", text: "battery is terrible since the update", likes: 9 },
+      { author: "c", text: "does it support the a15?", likes: 3 },
+    ]);
+    expect(read.positive).toBe(1);
+    expect(read.negative).toBe(1);
+    expect(read.questions).toBe(1);
+    expect(read.top[0].author).toBe("b");
+  });
+
+  test("formats the comment line with the most-liked comment", () => {
+    const line = formatCommentLine([
+      { author: "doughboyowns", text: "iPhone could never", likes: 4389 },
+    ]);
+    expect(line).toContain("4,389 likes");
+    expect(line).toContain("@doughboyowns");
   });
 });

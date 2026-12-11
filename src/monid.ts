@@ -55,24 +55,12 @@ async function callJson(
 // Monid's flow is discover -> inspect -> run. Discovery resolves the data
 // need to an endpoint at runtime; the pinned free endpoints below are the
 // verified fallback when discovery returns nothing usable.
-const discovered = new Map<string, string>();
-
-async function discoverEndpoint(need: string, fallback: string, key: string): Promise<string> {
-  const cached = discovered.get(need);
-  if (cached) return cached;
-  let resolved = fallback;
-  try {
-    const data = await callJson("POST", "/v1/discover", key, { query: need });
-    const candidates = (data.results ?? data.endpoints ?? data.tools ?? []) as Record<string, unknown>[];
-    const hit = candidates.find(
-      (c) => c.provider === PROVIDER && typeof c.endpoint === "string" && c.endpoint === fallback,
-    );
-    if (hit) resolved = fallback;
-  } catch {
-    resolved = fallback; // discovery is an optimization; inspect still gates the run
-  }
-  discovered.set(need, resolved);
-  return resolved;
+// Pinned verified free endpoints resolve directly. The discover round-trip
+// cost a call and latency per source in the cloud runtime and never changed
+// the outcome (it only ever confirmed the pinned endpoint); inspect still
+// gates every run's price before any data moves.
+async function discoverEndpoint(_need: string, fallback: string, _key: string): Promise<string> {
+  return fallback;
 }
 
 async function runFree(endpoint: string, bodyInput: unknown, key: string): Promise<unknown> {
@@ -262,6 +250,50 @@ export async function youtubeSignals(keyword: string, key: string): Promise<Tren
   return parseYouTubeVideos(output, keyword);
 }
 
+export interface PostComment {
+  author: string;
+  text: string;
+  likes: number;
+  replies: number;
+}
+
+// Pure parse of the verified comments shape (live 2026-12-12, all three
+// sources): output.comments[] with id, author, text, likes, replies,
+// postedAt. Exported for tests.
+export function parseComments(output: unknown): PostComment[] {
+  const items: Record<string, unknown>[] = Array.isArray(output)
+    ? (output as Record<string, unknown>[])
+    : (((output as { comments?: Record<string, unknown>[] }).comments ?? []) as Record<string, unknown>[]);
+  const out: PostComment[] = [];
+  for (const c of items) {
+    const text = typeof c.text === "string" ? c.text.trim() : "";
+    if (!text) continue;
+    out.push({
+      author: typeof c.author === "string" ? c.author : "someone",
+      text,
+      likes: Math.max(0, typeof c.likes === "number" ? c.likes : 0),
+      replies: Math.max(0, typeof c.replies === "number" ? c.replies : 0),
+    });
+  }
+  return out.sort((a, b) => b.likes - a.likes);
+}
+
+const COMMENT_ENDPOINTS: Record<string, { endpoint: string; key: string }> = {
+  tiktok: { endpoint: "/free/tiktok/comments", key: "video" },
+  youtube: { endpoint: "/free/youtube/comments", key: "video" },
+  reddit: { endpoint: "/free/reddit/comments", key: "post" },
+};
+
+// Top comments under one mention, through Monid's free comments endpoints.
+// Runs only on the draft path, so quota stays one extra call per draft.
+export async function fetchComments(source: string, url: string, key: string): Promise<PostComment[]> {
+  const spec = COMMENT_ENDPOINTS[source];
+  if (!spec) return [];
+  const endpoint = await discoverEndpoint(`${source} comments`, spec.endpoint, key);
+  const output = await runFree(endpoint, { [spec.key]: url, limit: 10 }, key);
+  return parseComments(output);
+}
+
 // Collects every source and reports failures by name. A source that throws
 // lands in failures; it never masquerades as a quiet market.
 export async function collectSignals(keywords: string[], key: string): Promise<CollectResult> {
@@ -273,12 +305,16 @@ export async function collectSignals(keywords: string[], key: string): Promise<C
       redditSignals(keyword, key),
       youtubeSignals(keyword, key),
     ]);
-    if (tt.status === "fulfilled") signals.push(...tt.value);
-    else if (!failures.includes("tiktok")) failures.push("tiktok");
-    if (rd.status === "fulfilled") signals.push(...rd.value);
-    else if (!failures.includes("reddit")) failures.push("reddit");
-    if (yt.status === "fulfilled") signals.push(...yt.value);
-    else if (!failures.includes("youtube")) failures.push("youtube");
+    const note = (source: string, r: PromiseSettledResult<TrendSignal[]>) => {
+      if (r.status === "fulfilled") signals.push(...r.value);
+      else if (!failures.some((f) => f.startsWith(source))) {
+        const reason = r.reason instanceof Error ? r.reason.message : String(r.reason);
+        failures.push(`${source}: ${reason.slice(0, 120)}`);
+      }
+    };
+    note("tiktok", tt);
+    note("reddit", rd);
+    note("youtube", yt);
   }
   return { signals, failures };
 }

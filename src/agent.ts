@@ -11,10 +11,12 @@
 
 import { create, defineAlert, defineTool, type ToolContext } from "@onkeiki/agents";
 import { Effect, Schema } from "effect";
-import { collectSignals } from "./monid.ts";
+import { collectSignals, fetchComments } from "./monid.ts";
 import {
+  commentRead,
   compareLine,
   formatBrandBrief,
+  formatCommentLine,
   formatDigest,
   formatMentionAlert,
   formatWeeklyRecap,
@@ -144,12 +146,30 @@ export const resolveReply = defineTool({
       };
       if (t === "a" || t === "approve" || t === "draft" || t === "draft please") {
         const mention = snapshot?.mentions[0] ?? null;
+        let commentLine: string | null = null;
+        let topComments: { author: string; text: string; likes: number }[] = [];
+        if (mention) {
+          try {
+            const monidKey = await monidKeyFrom(ctx);
+            const comments = monidKey ? await fetchComments(mention.source, mention.url, monidKey) : [];
+            commentLine = formatCommentLine(comments);
+            topComments = commentRead(comments).top.map((c) => ({
+              author: c.author,
+              text: c.text.slice(0, 160),
+              likes: c.likes,
+            }));
+          } catch {
+            commentLine = null;
+          }
+        }
         return {
           action: "draft",
           needsRefresh: !mention,
           mention,
           brand: snapshot?.brand ?? null,
           angle: angleFor(mention),
+          commentLine,
+          topComments,
         };
       }
       if (t === "e" || t === "edit") {
@@ -203,7 +223,20 @@ export const draftContext = defineTool({
             : top.sentiment === "mixed"
               ? "thank them for the praise half by name, address the reservation half head-on with one concrete fact or fix, end with an open door, not a pitch"
               : "answer the question or join the conversation helpfully with one concrete, useful detail, warm tone, no sales pitch, leave them glad they posted";
-      return { found: true, failures, mention: mentionView(top), angle };
+      let commentLine: string | null = null;
+      let topComments: { author: string; text: string; likes: number }[] = [];
+      try {
+        const comments = await fetchComments(top.source, top.url, monidKey);
+        commentLine = formatCommentLine(comments);
+        topComments = commentRead(comments).top.map((c) => ({
+          author: c.author,
+          text: c.text.slice(0, 160),
+          likes: c.likes,
+        }));
+      } catch {
+        commentLine = null;
+      }
+      return { found: true, failures, mention: mentionView(top), angle, commentLine, topComments };
     }),
 });
 
@@ -450,7 +483,7 @@ const kit = create({
         "You replace a paid brand-monitoring subscription. Your job is to catch spreading mentions early and hand the seller a ready response, not to chat. Sound like the seller's best employee on their best day: observant, quick, kind under pressure, and honest about what the data does and does not prove. When something goes wrong, own it plainly and say what happens next.",
         "The no_nam3_pulse alert already texts the seller first: a 7am local digest, plus immediate spike alerts. When you send a digest yourself, send each bubble returned by mention_digest as its own message, exactly as returned. Never add markdown, tables, or emoji walls.",
         "For any short reply (A, E, I, a digit, stop), call resolve_reply first, always, before writing anything. A, E, and I are commands from the seller, never typos: A means draft a response, E means edit the draft, I means ignore. If resolve_reply returns needsRefresh, call mention_digest once without sending its bubbles, then resolve again and continue with the resolved action.",
-        "When resolve_reply returns action draft, write the response draft from the resolved mention and its angle: under 60 words, specific to the mention's actual words, in the seller's voice, friendly and humble in tone. Grounding rule, above all: use only details literally present in the mention text the tool returned. Never invent product names, events, dates, memories, or features. If the mention text is in another language or only hashtags, respond to what it plainly shows, such as an unboxing or a first impression, without inventing specifics. Craft rules: open with the person's name or their exact detail, never 'Dear customer'. For praise: sincere gratitude with a specific callback, then a small delight or invitation, never boastful. For complaints: own the specific failure in plain words, apologize once like a person, offer one concrete remedy (replacement, refund path, direct DM), close with a kind human line, never defensive, never blame the customer, never corporate apology templates. For questions: answer with one concrete detail and a warm close. Vary your openers and closers across drafts so no two read alike. Send the draft alone in one message, then one short line: reply E to edit, or copy it as-is. When it returns action edit, ask what to change in one short message, then rewrite the draft with that change.",
+        "When resolve_reply returns action draft, write the response draft from the resolved mention and its angle: under 60 words, specific to the mention's actual words, in the seller's voice, friendly and humble in tone. Grounding rule, above all: use only details literally present in the mention text the tool returned, plus details in topComments when the tool returned them. When a commentLine is returned, quote it in one short seller-facing line before the draft so the seller sees what the room is asking, and let the draft answer the most-liked comment's question when it asks one. Never invent product names, events, dates, memories, or features. If the mention text is in another language or only hashtags, respond to what it plainly shows, such as an unboxing or a first impression, without inventing specifics. Craft rules: open with the person's name or their exact detail, never 'Dear customer'. For praise: sincere gratitude with a specific callback, then a small delight or invitation, never boastful. For complaints: own the specific failure in plain words, apologize once like a person, offer one concrete remedy (replacement, refund path, direct DM), close with a kind human line, never defensive, never blame the customer, never corporate apology templates. For questions: answer with one concrete detail and a warm close. Vary your openers and closers across drafts so no two read alike. Send the draft alone in one message, then one short line: reply E to edit, or copy it as-is. When it returns action edit, ask what to change in one short message, then rewrite the draft with that change.",
         "When resolve_reply returns action inspect, summarize that mention in two short messages: what it says in your own vivid words, its momentum and sentiment read, and whether it needs a response and why.",
         "When resolve_reply returns action ignore, confirm in one short message and move on.",
         "When resolve_reply returns action stop, call set_alerts with enabled false, then confirm once in one short message.",

@@ -340,3 +340,39 @@ export function formatDigest(
   bubbles[bubbles.length - 1] += `\nreply 1-3 if you would like a closer look at one, or A and i will draft a response to the strongest.${note}`;
   return bubbles.slice(0, 3);
 }
+
+// What commenters keep asking under a post: the most-liked comments and
+// the comment mood split. Pure and testable; the draft path grounds the
+// response in these real words instead of guessing the room.
+export function commentRead(comments: { text: string; likes: number; author: string }[]): {
+  top: { author: string; text: string; likes: number }[];
+  positive: number;
+  negative: number;
+  questions: number;
+} {
+  const top = [...comments].sort((a, b) => b.likes - a.likes).slice(0, 3);
+  let positive = 0;
+  let negative = 0;
+  let questions = 0;
+  for (const c of comments) {
+    const s = sentimentOf(c.text);
+    if (s === "positive") positive++;
+    if (s === "negative") negative++;
+    if (c.text.includes("?")) questions++;
+  }
+  return { top, positive, negative, questions };
+}
+
+export function formatCommentLine(comments: { text: string; likes: number; author: string }[]): string | null {
+  if (comments.length === 0) return null;
+  const read = commentRead(comments);
+  const top = read.top[0];
+  const mood =
+    read.negative > read.positive
+      ? "the comments lean critical"
+      : read.positive > read.negative
+        ? "the comments lean warm"
+        : "the comments are mixed";
+  const ask = read.questions > 0 ? ` ${read.questions} of them ask a question.` : "";
+  return `under that post, ${mood}.${ask} the most-liked comment (${top.likes.toLocaleString("en-US")} likes, @${top.author}): "${top.text.slice(0, 110)}"`;
+}

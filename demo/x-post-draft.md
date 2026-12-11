@@ -31,3 +31,15 @@ It also watches a competitor and puts one plain comparison line in every digest,
 3. The message shows how fast it is spreading, how people seem to feel about it, and a link straight to the post.
 4. I tap reply, no nam3 drafts a response, I check it, and I send it right there in iMessage.
 5. At seven in the morning, I get a short digest of overnight mentions, so I know what happened while I slept.
+
+## Contest-post reply (draft for approval, not posted)
+
+Reply under the @onkeiki contest post pointing to the entry:
+
+Entered: no nam3 kills Brand24 Individual ($249/mo, 12-hour updates, TikTok excluded). It checks TikTok, Reddit, and YouTube hourly through Monid at $0 and texts first on iMessage when a mention spreads. One tap drafts the reply. Demo and repo: https://x.com/youethereum/status/2131336292436943123
+
+## Update post (draft for approval, not posted)
+
+Reply to our own thread post 1, announcing the improvement round:
+
+Update: no nam3 now watches three platforms. Monid's free YouTube API joined TikTok and Reddit, all hourly at $0, and the Reddit reader now handles real-world posts with missing counts. 35 tests pass. Same agent, same number: text it and ask for the full picture. @onkeiki @MonidHQ
