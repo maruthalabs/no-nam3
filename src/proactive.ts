@@ -2,7 +2,7 @@
 // Usage: bun run src/proactive.ts --brand solawave --variants "solawave wand"
 // Prints the exact bubbles the hourly pulse would send: the 7am digest and
 // any spike alert. In production the same logic runs inside the Keiki
-// brand_pulse alert on an hourly cron per subscriber.
+// no_nam3_pulse alert on an hourly cron per subscriber.
 
 import { collectSignals } from "./monid.ts";
 import {
