@@ -175,10 +175,10 @@ export function formatMentionAlert(brand: string, m: Mention, failures: string[]
         ? "reads positive"
         : "is spreading";
   const note =
-    failures.length > 0 ? `\nnote: ${failures.join(", ")} is down, so this alert reads the other source only.` : "";
+    failures.length > 0 ? `\na small note: ${failures.join(", ")} is having trouble right now, so this reads the other source only.` : "";
   return [
-    `heads up: a ${m.source} post about ${brand} ${tone} (${momentumLabel(m.velocity)}, ${m.likes.toLocaleString("en-US")} likes)\n${m.url}${note}`,
-    "reply A and i will draft a response. reply I to ignore it.",
+    `hi, a ${m.source} post about ${brand} ${tone} (${momentumLabel(m.velocity)}, ${m.likes.toLocaleString("en-US")} likes). thought you would want to see it:\n${m.url}${note}`,
+    "reply A and i will happily draft a response for you. reply I if you would rather skip it.",
   ];
 }
 
@@ -236,7 +236,7 @@ export function formatWeeklyRecap(brand: string, entries: HistoryEntry[]): strin
   if (mine.length === 0) {
     return [
       `no recap yet for ${brand}. i need a few days of digests first.`,
-      "the 7am digest builds the history. ask again after a few mornings.",
+      "the 7am digest builds the history gently, day by day. ask again after a few mornings.",
     ];
   }
   const total = mine.reduce((s, e) => s + e.count, 0);
@@ -283,13 +283,13 @@ export function formatDigest(
   }
   const note =
     status.failures.length > 0
-      ? `\nnote: ${status.failures.join(", ")} is down, so this digest reads the other source only.`
+      ? `\na small note: ${status.failures.join(", ")} is having trouble right now, so this reads the other source only.`
       : "";
   if (fresh.length === 0) {
     const top = mentions[0];
     return [
       `${status.greeting}. no new ${brand} mentions since the last check. strongest current mention: ${momentumLabel(top.velocity)}, reads ${top.sentiment}\n${top.url}${note}`,
-      "reply A for a draft response to it, or leave it with me. i check again within the hour.",
+      "reply A and i will draft a response for you, or leave it with me. i will check again within the hour.",
     ];
   }
   const neg = fresh.filter((m) => m.sentiment === "negative").length;
@@ -302,6 +302,6 @@ export function formatDigest(
         : "";
     return `${head}${i + 1}. ${momentumLabel(m.velocity)}, reads ${m.sentiment}\n${m.url}`;
   });
-  bubbles[bubbles.length - 1] += `\nreply 1-3 to inspect one, or A for a draft response to the strongest.${note}`;
+  bubbles[bubbles.length - 1] += `\nreply 1-3 if you would like a closer look at one, or A and i will draft a response to the strongest.${note}`;
   return bubbles.slice(0, 3);
 }

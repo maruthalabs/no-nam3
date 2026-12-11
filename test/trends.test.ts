@@ -104,7 +104,7 @@ describe("mention layer", () => {
   });
   test("mention alert names a failed source", () => {
     const bubbles = formatMentionAlert("solawave", mentions()[0], ["reddit"]);
-    expect(bubbles[0]).toContain("reddit is down");
+    expect(bubbles[0]).toContain("reddit is having trouble");
   });
 });
 
@@ -135,7 +135,7 @@ describe("formatDigest", () => {
   test("partial failure is named inside the digest", () => {
     const ms = freshPair();
     const bubbles = formatDigest("solawave", ms, ms, { failures: ["reddit"], greeting: "morning" });
-    expect(bubbles.join("\n")).toContain("reddit is down");
+    expect(bubbles.join("\n")).toContain("reddit is having trouble");
   });
   test("no mentions at all reads plainly", () => {
     expect(formatDigest("solawave", [], [])[0]).toContain("no solawave mentions");
