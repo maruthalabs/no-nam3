@@ -52,7 +52,7 @@ function mentionView(m: Mention) {
   };
 }
 
-const mentionDigest = defineTool({
+export const mentionDigest = defineTool({
   name: "mention_digest",
   description:
     "Get the strongest current mentions of a brand from live TikTok and Reddit signals, with sentiment reads and ready-to-send digest bubbles. Stores the digest snapshot so numbered replies resolve to exactly these mentions.",
@@ -106,7 +106,7 @@ const mentionDigest = defineTool({
     }),
 });
 
-const resolveReply = defineTool({
+export const resolveReply = defineTool({
   name: "resolve_reply",
   description:
     "Resolve a short reply (A, I, a digit, check x, stop) against the stored digest snapshot. Always call this first for short replies. If needsRefresh is true, call mention_digest once, then resolve again.",
@@ -162,7 +162,7 @@ const resolveReply = defineTool({
     }),
 });
 
-const draftContext = defineTool({
+export const draftContext = defineTool({
   name: "draft_context",
   description:
     "Fetch the strongest current mention of a brand with its sentiment read and a suggested response angle, so a response draft can be written from real context.",
@@ -193,7 +193,7 @@ const draftContext = defineTool({
     }),
 });
 
-const trackBrand = defineTool({
+export const trackBrand = defineTool({
   name: "track_brand",
   description:
     "Record the brand the seller wants watched hourly, with optional variants. Returns the exact confirmation data.",
@@ -212,7 +212,7 @@ const trackBrand = defineTool({
     }),
 });
 
-const trackCompetitor = defineTool({
+export const trackCompetitor = defineTool({
   name: "track_competitor",
   description:
     "Set the competitor brand compared in every digest. Use when the seller names a rival to watch.",
@@ -228,7 +228,7 @@ const trackCompetitor = defineTool({
     }),
 });
 
-const weeklyRecap = defineTool({
+export const weeklyRecap = defineTool({
   name: "weekly_recap",
   description:
     "Summarize the last days of digests for a brand: total mentions, sentiment balance, trend, and the strongest mention. Use when the seller asks how the week went.",
@@ -242,7 +242,7 @@ const weeklyRecap = defineTool({
     }),
 });
 
-const setAlerts = defineTool({
+export const setAlerts = defineTool({
   name: "set_alerts",
   description:
     "Record the seller's proactive-alert preference. enabled=false records an opt-out; the seller's subscriber record gates delivery.",
@@ -254,7 +254,7 @@ const setAlerts = defineTool({
     }),
 });
 
-const checkBrand = defineTool({
+export const checkBrand = defineTool({
   name: "check_brand",
   description:
     "Check a brand live right now: mention count, sentiment split, and the strongest mention with its link.",
@@ -414,5 +414,10 @@ const kit = create({
   },
 });
 
-await kit.sync();
-console.log("no nam3 synced to Keiki.");
+// Sync only when this file runs as the entry script. The platform's tool
+// bundler imports this module to find the exported tools, and importing must
+// never trigger a sync from inside a tool actor.
+if (import.meta.main) {
+  await kit.sync();
+  console.log("no nam3 synced to Keiki.");
+}
