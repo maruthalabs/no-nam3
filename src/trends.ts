@@ -69,10 +69,27 @@ const NEGATIVE_WORDS = [
   "useless", "waste", "fake", "fraud", "angry", "disappointed", "never again",
   "doesn't work", "doesnt work", "stopped working", "ripoff", "rip-off", "avoid",
   "burned", "rash", "allergic", "charged twice", "no support", "ignored",
+  "overpriced", "overrated", "junk", "garbage", "trash", "defective", "faulty",
+  "leaked", "cracked", "melted", "smells bad", "irritated", "breakout",
+  "money back", "chargeback", "lawsuit", "boycott", "warning", "beware",
+  "do not buy", "dont buy", "regret", "letdown", "underwhelming", "mediocre",
+  // Indonesian commerce vocabulary
+  "kecewa", "rusak", "parah", "zonk", "abal", "palsu", "penipuan", "tipu",
+  "nggak ngefek", "ga ngefek", "tidak ngefek", "buang duit", "rugi", "nyesel",
+  "kapok", "jangan beli", "mending jangan", "overclaim", "gimmick", "mahal doang",
+  "admin slow", "slow respon", "nggak dibalas", "ga dibalas", "komplain",
 ];
 const POSITIVE_WORDS = [
   "love", "amazing", "obsessed", "best", "recommend", "works", "glowing",
   "worth it", "game changer", "thank", "happy", "results", "favorite",
+  "incredible", "fantastic", "brilliant", "perfect", "flawless", "stunning",
+  "impressed", "delighted", "thrilled", "gorgeous", "radiant", "smooth",
+  "effective", "miracle", "holy grail", "must have", "repurchase", "restock",
+  "worth every", "five stars", "10/10", "chef's kiss", "addicted", "hooked",
+  // Indonesian commerce vocabulary, the sellers' home language
+  "bagus", "mantap", "keren", "puas", "recommended", "rekomendasi", "cocok",
+  "ampuh", "glowing parah", "worth it banget", "nampol", "juara", "top",
+  "suka banget", "hasilnya nyata", "auto glowing", "wajib coba", "langganan",
 ];
 
 // Single words match on word boundaries so "trash" does not trip "rash"

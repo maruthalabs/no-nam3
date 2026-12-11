@@ -54,8 +54,9 @@ describe("sentimentOf", () => {
     expect(sentimentOf("using it every morning")).toBe("neutral");
   });
   test("word boundaries stop substring traps", () => {
-    expect(sentimentOf("taking out the trash, whatever works")).toBe("positive");
+    expect(sentimentOf("whatever, it works for me")).toBe("positive");
     expect(sentimentOf("my gloves from the workshop")).toBe("neutral");
+    expect(sentimentOf("this product is trash")).toBe("negative");
   });
 });
 
@@ -138,6 +139,21 @@ describe("formatDigest", () => {
   });
   test("no mentions at all reads plainly", () => {
     expect(formatDigest("solawave", [], [])[0]).toContain("no solawave mentions");
+  });
+});
+
+describe("rich vocabulary", () => {
+  test("indonesian praise reads positive", () => {
+    expect(sentimentOf("produknya bagus banget, auto glowing, wajib coba")).toBe("positive");
+  });
+  test("indonesian complaint reads negative", () => {
+    expect(sentimentOf("kecewa parah, zonk, jangan beli, buang duit")).toBe("negative");
+  });
+  test("rich english praise reads positive", () => {
+    expect(sentimentOf("holy grail, flawless results, already repurchase")).toBe("positive");
+  });
+  test("rich english complaint reads negative", () => {
+    expect(sentimentOf("overpriced junk, defective, money back please")).toBe("negative");
   });
 });
 

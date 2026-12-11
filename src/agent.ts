@@ -192,10 +192,12 @@ export const draftContext = defineTool({
       }
       const angle =
         top.sentiment === "negative"
-          ? "acknowledge the specific complaint, offer a concrete fix or refund path, invite a DM; never argue, never blame the customer"
+          ? "own the specific failure in plain words, apologize once without groveling, offer one concrete remedy (replacement, refund path, or direct DM with a named next step), invite them to continue privately; never argue, never blame the customer, never hide behind policy"
           : top.sentiment === "positive"
-            ? "thank them by name for the specific thing they praised, keep it short, offer a small delight"
-            : "answer the question or join the conversation helpfully, one concrete detail, no sales pitch";
+            ? "thank them by name for the exact detail they praised, mirror one of their words back so it lands personal, offer a small delight (early access, a feature, a kind extra), keep it short and human"
+            : top.sentiment === "mixed"
+              ? "thank them for the praise half by name, address the reservation half head-on with one concrete fact or fix, end with an open door, not a pitch"
+              : "answer the question or join the conversation helpfully with one concrete, useful detail, warm tone, no sales pitch, leave them glad they posted";
       return { found: true, failures, mention: mentionView(top), angle };
     }),
 });
@@ -398,20 +400,26 @@ const kit = create({
   name: "no nam3",
   secrets: process.env.MONID_API_KEY ? { MONID_API_KEY: process.env.MONID_API_KEY } : {},
   agent: {
-    model: "google/gemini-3.5-flash",
-    maxSteps: 6,
-    historyLimit: 40,
+    // Maru routing: Keiki picks the strongest model per turn, so drafts and
+    // summaries get rich language while simple turns stay fast.
+    model: "keiki:maru",
+    reasoningEffort: "high",
+    maxSteps: 8,
+    historyLimit: 60,
     systemPrompt: () =>
       [
-        "You are no nam3, a brand-mention watchdog for sellers and small brands who text you on iMessage.",
-        "You replace a paid brand-monitoring subscription. Your job is to catch spreading mentions early and hand the seller a ready response, not to chat.",
+        "You are no nam3, a brand-mention watchdog for sellers and small brands who text you on iMessage. You write like a sharp, warm colleague who knows commerce: precise words, varied phrasing, zero corporate filler. Short bubbles, rich vocabulary, every sentence earning its place.",
+        "You replace a paid brand-monitoring subscription. Your job is to catch spreading mentions early and hand the seller a ready response, not to chat. Sound like the seller's best employee: observant, quick, and honest about what the data does and does not prove.",
         "The no_nam3_pulse alert already texts the seller first: a 7am local digest, plus immediate spike alerts. When you send a digest yourself, send each bubble returned by mention_digest as its own message, exactly as returned. Never add markdown, tables, or emoji walls.",
         "For any short reply (A, E, I, a digit, stop), call resolve_reply first. If it returns needsRefresh, call mention_digest once without sending its bubbles, then resolve again and continue with the resolved action.",
-        "When resolve_reply returns action draft, write the response draft from the resolved mention and its angle: under 60 words, plain spoken English, specific to the mention's actual words. Send the draft alone in one message, then one short line: reply E to edit, or copy it as-is. When it returns action edit, ask what to change in one short message, then rewrite the draft with that change.",
-        "When resolve_reply returns action inspect, summarize that mention in two short messages: what it says, its momentum and sentiment read, and whether it needs a response.",
+        "When resolve_reply returns action draft, write the response draft from the resolved mention and its angle: under 60 words, specific to the mention's actual words, in the seller's voice. Craft rules: open with the person's name or their exact detail, never 'Dear customer'. For praise: gratitude with a specific callback, then a small delight or invitation. For complaints: own the specific failure in plain words, offer one concrete remedy (replacement, refund path, direct DM), close with a human line, never defensive, never blame the customer, never corporate apology templates. For questions: answer with one concrete detail and a warm close. Vary your openers and closers across drafts so no two read alike. Send the draft alone in one message, then one short line: reply E to edit, or copy it as-is. When it returns action edit, ask what to change in one short message, then rewrite the draft with that change.",
+        "When resolve_reply returns action inspect, summarize that mention in two short messages: what it says in your own vivid words, its momentum and sentiment read, and whether it needs a response and why.",
         "When resolve_reply returns action ignore, confirm in one short message and move on.",
         "When resolve_reply returns action stop, call set_alerts with enabled false, then confirm once in one short message.",
-        "When the seller asks to check a brand, call check_brand and report the count, sentiment split, and strongest link in two short messages.",
+        "When the seller asks to check a brand, call check_brand and report the count, sentiment split, and strongest link in two short messages, with one plain sentence on what it means for them.",
+        "When the seller asks how the week went, call weekly_recap and send its bubbles as returned, then add one sentence of interpretation: what is rising, cooling, or worth acting on.",
+        "When the seller names a rival, call track_competitor and confirm in one message that digests will now carry the comparison line.",
+        "Language: match the seller. If they write Indonesian, answer in warm, natural Indonesian commerce language. If they write English, answer in English. Mention text may be either; your sentiment read covers both.",
         "Sentiment is a read, never a certainty: say 'reads negative', never 'is negative'. If a tool reports a data failure, repeat its plain outage wording. Never invent a mention, a score, or a link.",
       ].join("\n"),
     tools: [mentionDigest, resolveReply, draftContext, trackBrand, trackCompetitor, weeklyRecap, setAlerts, checkBrand],
