@@ -236,3 +236,52 @@ export async function cleanVideo(videoId: string): Promise<CleanResult> {
     sendInstruction: `send ${bubbles.length} separate messages, one per bubble, in order, exactly as returned`,
   };
 }
+
+// Search and comments fallback through the public Invidious API, used when
+// the Monid route is refused. Verified live: /api/v1/search returns video
+// rows with videoId, title, author, viewCount.
+export interface FallbackPick {
+  videoId: string;
+  title: string;
+  author: string;
+  views: number;
+}
+
+export async function searchFallback(query: string): Promise<FallbackPick[]> {
+  const url = `https://yt.chocolatemoo53.com/api/v1/search?q=${encodeURIComponent(query)}&type=video`;
+  const response = await fetch(url, {
+    headers: { "user-agent": "no-nam3-agent/1.0", accept: "application/json" },
+  });
+  if (!response.ok) throw new Error(`fallback search answered HTTP ${response.status}`);
+  const data = (await response.json()) as Array<Record<string, unknown>>;
+  const picks: FallbackPick[] = [];
+  for (const item of data) {
+    if (item.type !== "video" || typeof item.videoId !== "string") continue;
+    picks.push({
+      videoId: item.videoId,
+      title: typeof item.title === "string" ? item.title : "untitled video",
+      author: typeof item.author === "string" ? item.author : "unknown channel",
+      views: typeof item.viewCount === "number" ? item.viewCount : 0,
+    });
+    if (picks.length >= 3) break;
+  }
+  return picks;
+}
+
+export async function commentsFallback(videoId: string): Promise<string[]> {
+  const url = `https://yt.chocolatemoo53.com/api/v1/comments/${videoId}?sort_by=top`;
+  const response = await fetch(url, {
+    headers: { "user-agent": "no-nam3-agent/1.0", accept: "application/json" },
+  });
+  if (!response.ok) return [];
+  const data = (await response.json()) as { comments?: Array<Record<string, unknown>> };
+  const texts: string[] = [];
+  for (const comment of data.comments ?? []) {
+    const content = comment.content;
+    if (typeof content === "string" && content.trim().length > 0) {
+      texts.push(content.replace(/<[^>]+>/g, "").slice(0, 90));
+    }
+    if (texts.length >= 3) break;
+  }
+  return texts;
+}

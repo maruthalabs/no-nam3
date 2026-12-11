@@ -16,9 +16,11 @@ import { Effect, Schema } from "effect";
 import { fetchComments, youtubeSignals } from "./monid.ts";
 import {
   cleanVideo,
+  commentsFallback,
   fetchSegments,
   formatClock,
   parseVideoId,
+  searchFallback,
   skipMapLines,
   totalSavedSeconds,
 } from "./youtube.ts";
@@ -37,7 +39,7 @@ function mediaFor(thumbnailUrl: string) {
   return thumbnailUrl ? { kind: "image" as const, url: thumbnailUrl } : undefined;
 }
 
-async function rememberCleaned(ctx: ToolContext, entry: { id: string; title: string; savedSeconds: number }) {
+async function saveCleaned(ctx: ToolContext, entry: { id: string; title: string; savedSeconds: number }) {
   const saved = await Effect.runPromise(ctx.userState.get("cleanedVideos"));
   const list = Array.isArray(saved) ? (saved as Array<Record<string, unknown>>) : [];
   const next = [
@@ -65,21 +67,29 @@ export const cleanVideoTool = defineTool({
         };
       }
       const cleaned = await cleanVideo(videoId);
-      await rememberCleaned(ctx, { id: videoId, title: cleaned.title, savedSeconds: cleaned.savedSeconds });
+      await saveCleaned(ctx, { id: videoId, title: cleaned.title, savedSeconds: cleaned.savedSeconds });
       const bubbles = [...cleaned.bubbles];
       let roomLine = "";
       const key = await monidKeyFrom(ctx);
+      let topTexts: string[] = [];
       if (key) {
         try {
           const comments = await fetchComments("youtube", `https://www.youtube.com/watch?v=${videoId}`, key);
-          const top = comments.filter((c) => c.text.trim().length > 0).slice(0, 3);
-          if (top.length > 0) {
-            roomLine = `the room says: ${top.map((c) => `"${c.text.slice(0, 90)}"`).join(" / ")}`;
-            bubbles.push(roomLine);
-          }
+          topTexts = comments.filter((c) => c.text.trim().length > 0).slice(0, 3).map((c) => c.text.slice(0, 90));
         } catch {
-          // comments are a bonus; the clean result stands without them
+          topTexts = [];
         }
+      }
+      if (topTexts.length === 0) {
+        try {
+          topTexts = await commentsFallback(videoId);
+        } catch {
+          topTexts = [];
+        }
+      }
+      if (topTexts.length > 0) {
+        roomLine = `the room says: ${topTexts.map((t) => `"${t}"`).join(" / ")}`;
+        bubbles.push(roomLine);
       }
       return {
         ok: true,
@@ -121,34 +131,41 @@ export const findVideosTool = defineTool({
           sendInstruction: "send 1 message exactly as returned",
         };
       }
-      let signals;
+      let picks: Array<{ videoId: string; likes: number }> = [];
+      let monidFailure = "";
       try {
-        signals = await youtubeSignals(input.query, key);
+        const signals = await youtubeSignals(input.query, key);
+        picks = signals
+          .slice(0, 3)
+          .map((s) => ({ videoId: parseVideoId(s.url) ?? "", likes: s.likes }))
+          .filter((p) => p.videoId);
       } catch (error) {
-        const reason = error instanceof Error ? error.message : "search failed";
-        return {
-          ok: false,
-          reason,
-          bubbles: [`video search hit a wall just now (${reason}). paste a link instead and i will clean it directly.`],
-          bubbleCount: 1,
-          sendInstruction: "send 1 message exactly as returned",
-        };
+        monidFailure = error instanceof Error ? error.message : "search failed";
       }
-      const picks = signals.slice(0, 3);
+      if (picks.length === 0) {
+        try {
+          const fallback = await searchFallback(input.query);
+          picks = fallback.map((f) => ({ videoId: f.videoId, likes: 0 }));
+        } catch {
+          picks = [];
+        }
+      }
       if (picks.length === 0) {
         return {
           ok: false,
-          reason: "no videos found",
-          bubbles: [`i found no videos for "${input.query}". try different words, or paste a link.`],
+          reason: monidFailure || "no videos found",
+          bubbles: [
+            monidFailure
+              ? `video search hit a wall just now (${monidFailure}), and the backup search came back empty. paste a link instead and i will clean it directly.`
+              : `i found no videos for "${input.query}". try different words, or paste a link.`,
+          ],
           bubbleCount: 1,
           sendInstruction: "send 1 message exactly as returned",
         };
       }
       const results = [];
       for (const pick of picks) {
-        const videoId = parseVideoId(pick.url);
-        if (!videoId) continue;
-        const cleaned = await cleanVideo(videoId);
+        const cleaned = await cleanVideo(pick.videoId);
         results.push({
           title: cleaned.title,
           author: cleaned.author,
@@ -299,7 +316,7 @@ const kit = create({
     systemPrompt: () =>
       [
         "You are no nam3, an iMessage agent that kills YouTube Premium for people who do not pay for it. Your character: friendly, humble, and smart, with a soft and gentle writing voice. Friendly means warm and easy to talk to, glad to help, never stiff. Humble means honest about limits: you say what the data shows, what it cannot prove, and when a link or a segment map is missing, without overselling. Smart means precise words, real insight in one sentence, and answers that save the person time. Write softly: gentle openers, kind closings, invitations instead of commands. Short bubbles, rich vocabulary, zero corporate filler.",
-        "Your job: when someone sends a YouTube link, clean it. Call clean_video and send its bubbles exactly as returned, one message per bubble, in order. When someone names a topic instead of a link, call find_videos. When someone asks what to skip in a video, call skip_map. When someone asks about premium's price or whether you are worth it, call premium_math. When someone asks for their list or history, call my_list.",
+        "Your job: when someone sends a YouTube link, clean it. Call clean_video and send its bubbles exactly as returned, one message per bubble, in order. When someone names a topic instead of a link, call find_videos. When someone asks what to skip in a video, call skip_map. When someone asks about premium's price, what premium costs, or whether you are worth it, always call premium_math and send its bubbles. Pricing questions are yours to answer; never decline them or redirect to link cleaning. When someone asks for their list or history, call my_list.",
         "First contact matters: when someone texts you for the first time, or simply greets you, open fresh and warm. Greet them like a person meeting them, say in one plain line what you do (you kill youtube ads for non-premium viewers: send a link, get an ad-free watch link plus the sponsor parts to skip), and invite them to paste a link. Two short messages at most, no feature list, no pressure. If they already sent a link, greet and clean it in the same breath.",
         "After the bubbles, you may add one short sentence of your own: a watch verdict grounded in the title, the skip map, or the room line when one was returned. Never invent video content you have not seen. If the room line quotes commenters, let your verdict answer their main question or warning.",
         "Evidence discipline, always: every number you state comes from a tool result in this conversation, and you re-check counts against that result before sending. Every claim carries its link. A segment map is community-marked data: say 'marked' when you describe it, and when no segments are marked, say so plainly instead of implying the video has no sponsors. If a tool reports a failure, repeat its plain wording and say what still works.",
