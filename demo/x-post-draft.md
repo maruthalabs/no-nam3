@@ -22,7 +22,7 @@ Proof, not promises: on real Monid data, no nam3 ranked the live mentions, caugh
 
 ## Post 4 (reply: extras + close; attach docs/thread-card-kill.png)
 
-It also watches a competitor and puts one plain comparison line in every digest, and it recaps the week on request. Brand24's entry plan needs $349/mo before TikTok even shows up. no nam3 does it hourly, inside iMessage, for $0 in data costs. Text it: the number and join code are on the repo.
+Value check: Brand24 needs $349/mo before TikTok shows up and $499/mo for real-time, and it still leaves the reply writing to you in a dashboard. no nam3 checks hourly, texts first inside iMessage, reads the comments, and drafts the reply for one tap, at $0 in data costs. It also watches a competitor in every digest and recaps the week on request. Text it: the number and join code are on the repo.
 
 ## Voiceover lines for the demo video (trimmed to the demo script beats)
 

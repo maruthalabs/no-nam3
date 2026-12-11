@@ -21,8 +21,23 @@ Every morning at 7am local time it sends the overnight digest. The digest counts
 ## The kill math
 
 - Brand24 Individual: $249/mo on monthly billing ($199/mo billed annually), 3 keywords, 2,000 mentions/mo, updates every 12 hours, TikTok only from Team at $349/mo. Prices from Brand24 pricing summaries checked against brand24.com/pricing.
-- no nam3 data: Monid free social endpoints at $0 per call inside the free caps (50/hour, 200/day shared). The data layer inspects every endpoint before running and refuses any run priced above $0, so the agent can never bill silently. The hourly pulse checks the brand keyword plus one rotating variant: at most 4 runs an hour, 96 a day, inside the free tier.
+- no nam3 data: Monid free social endpoints at $0 per call inside the free caps (50/hour, 200/day shared). The data layer inspects every endpoint before running and refuses any run priced above $0 (with a settled-cost check as the fallback guard), so the agent can never bill silently. The hourly pulse checks the brand across three sources, plus the competitor when one is set: at most 6 search runs an hour, 144 a day, inside the free tier. Comment reads run only when a draft or brief asks for them.
 - Speed: Brand24's entry tier refreshes every 12 hours. no nam3 checks hourly and texts on the spike, not on a dashboard visit.
+
+## Value above Brand24, line by line
+
+| | Brand24 Individual | Brand24 Team | Brand24 Pro | no nam3 |
+|---|---|---|---|---|
+| Price | $249/mo ($199 annual) | $349/mo ($299 annual) | $499/mo ($399 annual) | $0 data cost |
+| Update speed | every 12 hours | every 12 hours | real-time | hourly checks, texts first on a spike |
+| TikTok | not included | included | included | included |
+| Reddit + YouTube | included | included | included | included |
+| Where it reaches you | web dashboard, reports | web dashboard, reports | web dashboard, reports | iMessage, the app already open |
+| Response draft | none; you write it | none; you write it | AI assistant in dashboard | one tap (reply A), grounded in the post and its top comments |
+| Reads the comments | engagement counts | engagement counts | engagement counts | top comments quoted; the draft answers the room's real question |
+| Competitor line | presence score in reports | presence score in reports | presence score in reports | one plain comparison line in every digest |
+
+Prices and plan gates read on brand24.com/pricing (checked 2026-12-11 and again 2026-12-12). Brand24 covers more sources overall (news, blogs, X, podcasts) and deeper analytics; no nam3 wins where a small seller lives: speed to the phone, TikTok without the $349 tier, and a draft ready to send instead of a dashboard to visit.
 
 ## How it works
 
