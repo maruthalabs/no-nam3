@@ -34,7 +34,7 @@
       "expect": "mention count, sentiment split, and strongest link within two bubbles",
       "fail_if": "any number or link appears without a tool call in the trace",
       "id": "live-check",
-      "inbound": "check samsung"
+      "inbound": "check skincare"
     },
     {
       "expect": "no second alert for the same post URL",
@@ -57,13 +57,13 @@
     {
       "id": "competitor-watch",
       "channel": "external",
-      "user": "also watch xiaomi, they are our main rival",
-      "expect": "records xiaomi as the competitor and confirms the digest will carry a comparison line"
+      "user": "also watch makeup, they are our main rival",
+      "expect": "records makeup as the competitor and confirms the digest will carry a comparison line"
     },
     {
       "id": "weekly-recap",
       "channel": "external",
-      "user": "how did samsung do this week?",
+      "user": "how did skincare do this week?",
       "expect": "recap totals, sentiment balance, trend, strongest mention; honest when history is short"
     },
     {

@@ -45,7 +45,7 @@ no nam3 runs on the same working methods its builder uses, written into its inst
 
 - 39 of 39 unit tests pass on the ranking, sentiment, spike, dedupe, competitor comparison, weekly recap, and formatting logic, including negative cases: substring sentiment traps, duplicate URLs, zero-engagement mentions, outage wording, and the digest freshness rule.
 - The strict TypeScript typecheck is clean on the shipped agent.
-- `demo/live-proof.ts` replays real Monid TikTok output captured for the brand Solawave: 8 mentions ranked, the strongest at pace index 59,677 with 1,606,890 likes, and the spike alert fires. The screenshots above show the exact bubbles that run produced.
+- `demo/live-proof.ts` replays real Monid TikTok output from a live capture: 8 mentions ranked, the strongest at pace index 59,677 with 1,606,890 likes, and the spike alert fires. The screenshots above show the exact bubbles that run produced.
 - Every data run costs $0: the Monid layer inspects each endpoint before running and refuses any price above zero, and a run that never completes fails loudly instead of reading as a quiet night.
 
 ## Run it
@@ -76,4 +76,4 @@ The full setup, character, model routing, output modes, tools, data rules, and h
 - Brand24 plan prices, keyword and mention caps, 12-hour updates, TikTok from Team: https://planable.io/blog/brand24-alternatives/ and https://www.stork.ai/en/brand24 (both checked against brand24.com/pricing).
 - Keiki shared iMessage number for testing before a dedicated line: https://onkeiki.com/content/how-do-i-build-an-imessage-agent-without-managing-phone-lines-myself.
 - Keiki SDK surface used here: `@onkeiki/agents` 0.2.0 type definitions shipped in the installed package, plus https://onkeiki.com/docs/sdk.
-- Monid free TikTok endpoint shape and caps: live inspect and run responses from api.monid.ai, captured in `demo/live-tiktok-solawave.json`.
+- Monid free TikTok endpoint shape and caps: live inspect and run responses from api.monid.ai, captured in the demo fixtures.

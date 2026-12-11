@@ -18,7 +18,7 @@ How it works: Keiki runs the iMessage line and the agent. Every hour it checks T
 
 ## Post 3 (reply: proof; attach docs/thread-card-proof.png)
 
-Proof, not promises: on real Monid data for Samsung, no nam3 ranked 20 live mentions, caught a fresh negative post at 50,760 likes the hour it spread, and drafted a humble response from its own words. Six Monid free endpoints power it: three searches, three comment readers. 38 unit tests, strict typecheck clean, every data run refuses any price above $0.
+Proof, not promises: on real Monid data, no nam3 ranked the live mentions, caught the strongest one the hour it spread, read its top comments, and drafted a humble response from the room's own words. Six Monid free endpoints power it: three searches, three comment readers. 39 unit tests, strict typecheck clean, every data run refuses any price above $0.
 
 ## Post 4 (reply: extras + close; attach docs/thread-card-kill.png)
 
