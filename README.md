@@ -57,6 +57,10 @@ bun run demo/live-proof.ts
 
 Built for the Keiki + Monid "kill a subscription" contest.
 
+## Setup
+
+The full setup, character, model routing, output modes, tools, data rules, and honest limits, lives in [SETUP.md](SETUP.md), mirrored from the Keiki dashboard.
+
 ## Sources
 
 - Keiki: https://x.com/onkeiki and https://onkeiki.com. Monid: https://x.com/MonidHQ and https://monid.ai.
