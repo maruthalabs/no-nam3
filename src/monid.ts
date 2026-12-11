@@ -14,7 +14,17 @@
 // postedAt can be null; a post with no readable date is kept with a
 // conservative 72h age so it can surface in digests without spiking.
 
-import type { TrendSignal } from "./trends.ts";
+export interface TrendSignal {
+  topic: string;
+  source: "tiktok" | "reddit" | "youtube";
+  url: string;
+  text: string;
+  views: number;
+  likes: number;
+  comments: number;
+  ageHours: number;
+  thumbnailUrl?: string;
+}
 
 const BASE = "https://api.monid.ai";
 const PROVIDER = "sft";

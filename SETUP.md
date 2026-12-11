@@ -1,85 +1,65 @@
 # no nam3 setup
 
-The full setup of the agent, mirrored from the Keiki dashboard so the repo
-and the platform always tell the same story. The source of truth is
-`src/agent.ts`; this file explains it in plain words.
+no nam3 is an iMessage agent that kills YouTube Premium for non-premium
+viewers. This file is the operator setup: accounts, keys, sync, and the
+checks that prove the agent works.
 
-## Character
+## Accounts
 
-- friendly, humble, and smart, with a soft and gentle writing voice.
-- friendly: warm, easy to talk to, never stiff or barking orders.
-- humble: honest about limits. sentiment is a read, never a certainty.
-  outages are named plainly. mistakes are owned and fixed.
-- smart: precise words, one sentence of real insight, drafts a seller is
-  proud to send.
-- language: matches the seller. Indonesian in, warm Indonesian commerce
-  language out. English in, English out.
+- Keiki account (Starter). The agent syncs from this repo with
+  `kit.sync()`; the shared iMessage line and join code live on the Keiki
+  dashboard.
+- Monid account. Search and comments run through Monid's free YouTube
+  endpoints at $0 inside the free caps.
 
-## Model setup
+## Keys
 
-- model: `keiki:maru`. Keiki picks the strongest model per turn, so drafts
-  and briefs get rich language while simple turns stay fast.
-- reasoning effort: high.
-- max steps per turn: 12. conversation memory: 100 messages.
-- guards on: reply guards and prompt guard.
+- `KEIKI_API_KEY` in the environment for syncs.
+- `MONID_API_KEY` in the environment at sync time; it is stored as a Keiki
+  platform secret and read at runtime through `ctx.secrets`. The secret
+  name `nonam3_api_key` is also accepted. Keys never enter model context,
+  logs, or this repo.
 
-## Output modes
+## Sync
 
-- spike alert: 2 bubbles. the spreading mention, its pace index, its link,
-  then a gentle one-tap offer to draft a response.
-- morning digest: up to 3 bubbles at the seller's local 7am. new mentions,
-  sentiment split, strongest first, competitor line when a rival is tracked.
-- brand brief: the larger structured output. counts, sentiment split, the
-  top three mentions with honest reads, the competitor line, and one plain
-  recommendation.
-- draft: under 60 words, specific to the mention's own words. praise gets
-  sincere gratitude, complaints get one owned failure and one concrete
-  remedy, questions get one useful detail. never boastful, never defensive.
-- inspect: two short messages on one mention, what it says, its momentum,
-  and whether it needs a response.
-- weekly recap: totals, trend direction, and one sentence of interpretation.
+```
+bun install
+bun test
+KEIKI_API_KEY=<your keiki key> MONID_API_KEY=<your monid key> bun run src/agent.ts
+```
+
+Tools must stay exported from `src/agent.ts`: the Keiki bundler imports the
+module and finds each tool by its export. An unexported tool syncs clean
+and fails at runtime with an internal error.
 
 ## Tools
 
-1. `mention_digest` builds the digest bubbles from live Monid data.
-2. `resolve_reply` maps short replies (A, E, I, digits, stop) to actions.
-3. `draft_context` returns the mention and the writing angle for a draft.
-4. `track_brand` records the brand to watch hourly.
-5. `track_competitor` records the rival compared in every digest and brief.
-6. `weekly_recap` totals the week from digest history.
-7. `set_alerts` turns alerts on or off.
-8. `check_brand` checks a brand live right now.
-9. `brand_brief` produces the larger structured brief.
+1. `clean_video` cleans one link: ad-free watch link (health-checked
+   player doors, honest YouTube fallback), skip map with seconds saved,
+   top-comments room read.
+2. `find_videos` searches a topic through Monid and cleans the top picks.
+3. `skip_map` shows the full segment map for one video.
+4. `premium_math` states the verified Premium prices and what is and is
+   not replaced.
+5. `my_list` shows the user's cleaned videos and running seconds saved.
 
-## Data
+## Data routes
 
-- source: Monid free tier endpoints for TikTok, Reddit, and YouTube search (all three verified live at $0).
-- price guard: every call inspects first and refuses any price that is not
-  exactly 0. caps: 50 calls per hour, 200 per day, shared across endpoints.
-- pace index: a mention's likes-per-hour against the median mention in the
-  same check, median reads 100.
-- sentiment: a word list in English and Indonesian commerce vocabulary,
-  matched on word boundaries, always phrased as a read.
-- spike rule: pace index at or above 400, negative at or above 150, or
-  absolute reach of 10,000 likes fresh (1,000 when negative).
+- SponsorBlock (`sponsor.ajay.app/api/skipSegments`): community segment
+  marks. A 404 means no segments marked yet and reads as an honest empty
+  map.
+- YouTube oEmbed: title, channel, thumbnail.
+- Ad-free doors: `piped.video`, then `yt.chocolatemoo53.com`, health
+  checked per request.
+- Monid free endpoints `/free/youtube/search` and
+  `/free/youtube/comments`, inspect-first $0 price guard on every run.
 
-## Secrets
+## Checks
 
-- `MONID_API_KEY`: the Monid key, stored in Keiki dashboard secrets.
-  the code also accepts `nonam3_api_key` as a fallback name.
-- `KEIKI_API_KEY`: used locally to sync. never committed.
-
-## Run and sync
-
-- tests: `bun test` (32 tests, strict typecheck clean).
-- live proof: `bun run demo/live-proof.ts` replays a real captured run.
-- sync: `bun run src/agent.ts` pushes the agent to Keiki. tools are
-  exported and sync is guarded so the platform bundler can import the
-  module safely.
-
-## Honest limits
-
-- the agent drafts responses for copy-paste; it cannot post to TikTok.
-- sentiment is a lexicon read, not certainty.
-- reddit output shape is parsed defensively; tiktok is verified live.
-- stop is recorded in user state; delivery gates on the platform record.
+- `bun test`: 14 tests on link parsing, segment math, and bubble honesty.
+- `bunx tsc -p tsconfig.json --noEmit`: strict typecheck.
+- Live clean: `cleanVideo("aircAruvnKk")` returns the ad-free link, 4
+  marked segments, 88 seconds saved.
+- Keiki Tests tab: greeting, link clean, topic search, premium cost,
+  list. Every tool-backed reply must carry real data or a named outage;
+  "internal error" is a failed check.

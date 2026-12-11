@@ -2,7 +2,42 @@
 
 An iMessage agent that kills YouTube Premium for people who do not pay for it.
 
+![no nam3 logo](docs/logo.png)
+
 Text no nam3 a YouTube link. It texts back an ad-free watch link, the sponsor segments inside the video with exact timestamps to skip, and a plain read of what the room under the video is saying. No app to install, no dashboard. It lives in iMessage, where you already are.
+
+
+## The story
+
+Every free viewer knows the ritual. You tap a video someone sent you. Fifteen seconds of an ad for something you will never buy. A skip button that arrives late on purpose. Then the video starts, and ninety seconds in, the creator stops to sell you a mattress, a VPN, a meal kit. You scrub forward blind, land mid-sentence, scrub back. The video was nine minutes. You watched eleven.
+
+Premium removes the first layer for $15.99 a month and keeps the sponsor reads, because those are baked into the video itself. So the paid viewer still scrubs. The free viewer scrubs and waits through ads. Nobody gets a map.
+
+no nam3 is that map, delivered where the link already arrived: iMessage. A friend texts you a video. You forward it to no nam3. Seconds later you get the same video through a player with no ads, a list of the exact seconds to skip, and the top comments telling you whether the video earns your time. The subscription dies not because the agent blocks ads harder, but because the whole errand, find the clean version, mark the junk, judge the video, collapses into one text.
+
+The name stays no nam3: no name, no brand, no dashboard. Just the clean video.
+
+## The concept
+
+Three ad layers sit between a free viewer and a video, and each needs a different tool:
+
+1. Platform ads (pre-roll, mid-roll) are served by YouTube's player. no nam3 routes playback through public ad-free player front doors and health-checks them on every request, so the link it sends is one that answered live seconds ago.
+2. Sponsor reads are baked into the video file. A community database (SponsorBlock) marks them with timestamps. no nam3 turns those marks into a skip map with the total seconds saved, and says plainly when a video has no marks yet instead of promising a clean video.
+3. The time tax of a bad video. Monid's free YouTube comments endpoint reads the room under the video, so the verdict arrives before the tap, not after ten wasted minutes.
+
+Search closes the loop: name a topic and Monid's free YouTube search finds candidates, then each pick is cleaned through the same three layers before it reaches you.
+
+## Output design
+
+The output is designed for a phone screen and a ten-second decision. Every answer arrives as separate iMessage bubbles, one idea per bubble, in a fixed order the reader learns once:
+
+1. The video, named: title and channel, so you know the agent cleaned the right thing.
+2. The ad-free link, alone in its bubble, so one tap plays it.
+3. The skip map: one line per segment, timestamps first, seconds saved totaled in the first line.
+4. The room read: the top comments quoted, so the verdict is evidence, not vibes.
+5. One short sentence of the agent's own judgment, grounded in the bubbles above it.
+
+Rules the output never breaks: every number comes from a tool result in the same conversation; the ad-free link is always present; an empty skip map reads as "no segments marked yet," never as "no sponsors"; a failed source is named with its reason in the same breath as what still works. The thumbnail rides along as the video's face. Indonesian in, Indonesian out.
 
 ## The use case
 

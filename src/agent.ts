@@ -47,7 +47,7 @@ async function rememberCleaned(ctx: ToolContext, entry: { id: string; title: str
   await Effect.runPromise(ctx.userState.set("cleanedVideos", next));
 }
 
-const cleanVideoTool = defineTool({
+export const cleanVideoTool = defineTool({
   name: "clean_video",
   description:
     "Clean one YouTube video for ad-free watching. Input is a YouTube link or video id. Returns the title and channel, a health-checked ad-free watch link, the sponsor segments to skip with timestamps and total seconds saved, a read of the top comments when available, and ready-to-send bubbles.",
@@ -104,7 +104,7 @@ const cleanVideoTool = defineTool({
     }),
 });
 
-const findVideosTool = defineTool({
+export const findVideosTool = defineTool({
   name: "find_videos",
   description:
     "Find YouTube videos about a topic through Monid's free search, then clean the top results: each comes back with an ad-free watch link and its skip count. Use when the user names a topic instead of pasting a link.",
@@ -175,7 +175,7 @@ const findVideosTool = defineTool({
     }),
 });
 
-const skipMapTool = defineTool({
+export const skipMapTool = defineTool({
   name: "skip_map",
   description:
     "Show the full skip map for one YouTube video: every marked sponsor, promo, intro, and filler segment with exact timestamps and the total time saved.",
@@ -228,7 +228,7 @@ const skipMapTool = defineTool({
     }),
 });
 
-const premiumMathTool = defineTool({
+export const premiumMathTool = defineTool({
   name: "premium_math",
   description:
     "Explain what YouTube Premium costs and what no nam3 replaces, with verified prices. Use when the user asks what premium costs, whether this is worth it, or how much they save.",
@@ -251,7 +251,7 @@ const premiumMathTool = defineTool({
     }),
 });
 
-const myListTool = defineTool({
+export const myListTool = defineTool({
   name: "my_list",
   description:
     "Show the videos this user has cleaned so far, with the seconds saved on each and the running total.",
