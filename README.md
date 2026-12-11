@@ -1,0 +1,49 @@
+# BrandPulse
+
+An iMessage agent that kills the brand-monitoring subscription.
+
+Brand24's entry plan costs $249 a month for 3 keywords and 2,000 mentions. It updates only every 12 hours. TikTok stays out until the $349 Team plan. A small brand can be getting ratioed for half a day before its paid dashboard notices.
+
+BrandPulse texts first instead. It checks TikTok and Reddit every hour through Monid. The moment a mention of your brand starts spreading, you get a text with the post, its pace, and a sentiment read. Reply `A` and it drafts your response from the post's actual words.
+
+Every morning at 7am local time it sends the overnight digest. The digest counts the mentions, splits them by sentiment, and puts the strongest ones first.
+
+## The kill math
+
+- Brand24 Individual: $249/mo on monthly billing ($199/mo billed annually), 3 keywords, 2,000 mentions/mo, updates every 12 hours, TikTok only from Team at $349/mo. Prices read 2026-12-11 from Brand24 pricing summaries checked against brand24.com/pricing.
+- BrandPulse data: Monid free social endpoints at $0 per call inside the free caps (50/hour, 200/day shared). The data layer inspects every endpoint before running and refuses any run priced above $0, so the agent can never bill silently. The hourly pulse checks the brand keyword plus one rotating variant: at most 4 runs an hour, 96 a day, inside the free tier.
+- Speed: Brand24's entry tier refreshes every 12 hours. BrandPulse checks hourly and texts on the spike, not on a dashboard visit.
+
+## How it works
+
+- Keiki runs the iMessage line, the agent loop, and the team inbox. `src/agent.ts` defines the agent with the `@onkeiki/agents` SDK (0.2.0) and syncs it with `kit.sync()`.
+- Proactive sends are a Keiki scheduled alert (`brand_pulse`). It runs hourly: at the seller's local 7am it sends the digest, and on other hours it texts immediately when a new mention spikes (4x the median pace, or negative and moving). Seen mentions are deduplicated per subscriber so nothing alerts twice. Every proactive burst stays inside Keiki's limit of 3 sends since the recipient's last reply.
+- Tools: `mention_digest` (strongest mentions, stored as a snapshot), `resolve_reply` (maps `A`, `I`, digits, `check x`, and `stop` to the exact mentions the seller saw), `draft_context` (the strongest mention plus a response angle), `track_brand`, `set_alerts`, and `check_brand`.
+- Monid follows its discover, inspect, run flow (`src/monid.ts`). Discovery resolves the data need, inspect reads the price and schema, and the run refuses any price above $0 on the free routes. A source that fails is named in the digest as an outage; it never reads as a quiet night.
+- `src/trends.ts` holds the pure logic: source-normalized momentum (each source's median mention counts as 100, so TikTok view counts cannot drown Reddit), a plain sentiment lexicon that always reports a read rather than a certainty, spike detection, mention deduplication, and reply parsing. It is unit-tested so replies stay clean over a real gateway: no markdown, no tables, no invented numbers.
+
+## Run it
+
+```
+bun install
+bun test
+KEIKI_API_KEY=... MONID_API_KEY=... bun run src/agent.ts
+MONID_API_KEY=... bun run src/proactive.ts --brand solawave
+bun run demo/live-proof.ts
+```
+
+`demo/live-proof.ts` replays real Monid TikTok output captured on 2026-12-11 through the shipped ranking and formatting code. Keys live in the environment only. Nothing secret is committed.
+
+## Evals
+
+`evals/cases.json` lists the external-channel cases this agent is held to. They cover the spike alert, draft pick, inspect pick, and ignore. They also cover the live check, empty-signal honesty, and outage honesty. No double alerts, stop, and a format-glitch scan close the list.
+
+Built for the Keiki + Monid "kill a subscription" contest, December 2026.
+
+## Sources
+
+- Contest post, prizes, and deadline: https://x.com/onkeiki/status/2131207679599116795 (read 2026-12-11).
+- Brand24 plan prices, keyword and mention caps, 12-hour updates, TikTok from Team: https://planable.io/blog/brand24-alternatives/ and https://www.stork.ai/en/brand24 (both checked against brand24.com/pricing; read 2026-12-11).
+- Keiki shared iMessage number for testing before a dedicated line: https://onkeiki.com/content/how-do-i-build-an-imessage-agent-without-managing-phone-lines-myself (read 2026-12-11).
+- Keiki SDK surface used here: `@onkeiki/agents` 0.2.0 type definitions shipped in the installed package, plus https://onkeiki.com/docs/sdk (read 2026-12-11).
+- Monid free TikTok endpoint shape and caps: live inspect and run responses from api.monid.ai on 2026-12-11, captured in `demo/live-tiktok-solawave-2026-12-11.json`.

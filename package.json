@@ -1,0 +1,21 @@
+{
+  "dependencies": {
+    "@onkeiki/agents": "latest",
+    "effect": "latest"
+  },
+  "description": "BrandPulse: an iMessage agent that kills the brand-monitoring subscription. Built on Keiki + Monid.",
+  "name": "brandpulse",
+  "private": true,
+  "scripts": {
+    "brief": "bun run src/proactive.ts",
+    "sync": "bun run src/agent.ts",
+    "test": "bun test"
+  },
+  "type": "module",
+  "version": "0.1.0",
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  }
+}

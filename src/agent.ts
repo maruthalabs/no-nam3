@@ -1,0 +1,340 @@
+// BrandPulse agent definition for Keiki (cloud-served).
+// Run `bun run src/agent.ts` to sync. Needs KEIKI_API_KEY and MONID_API_KEY
+// in the environment. The Monid key syncs as a platform secret and is read
+// back through ctx.secrets at runtime; it never enters model context.
+//
+// API shape verified against @onkeiki/agents 0.2.0 type definitions:
+// defineTool takes { name, description, input, execute }; tool secrets come
+// from ctx.secrets.get(name) (an Effect); alert secrets are a plain record;
+// per-user durable state lives in ctx.userState; scheduled proactive sends
+// are defineAlert definitions with cron schedules and per-subscriber state.
+
+import { create, defineAlert, defineTool, type ToolContext } from "@onkeiki/agents";
+import { Effect, Schema } from "effect";
+import { collectSignals } from "./monid.ts";
+import {
+  formatDigest,
+  formatMentionAlert,
+  isFreshEnough,
+  isSpike,
+  newMentions,
+  normalizeKeywords,
+  toMentions,
+  type Mention,
+} from "./trends.ts";
+
+async function monidKeyFrom(ctx: ToolContext): Promise<string> {
+  const key = await Effect.runPromise(ctx.secrets.get("MONID_API_KEY"));
+  if (!key) throw new Error("MONID_API_KEY secret is not configured");
+  return key;
+}
+
+async function fetchMentions(brand: string, variants: string[], monidKey: string) {
+  const keywords = normalizeKeywords([brand, ...variants]);
+  const { signals, failures } = await collectSignals(keywords, monidKey);
+  const mentions = toMentions(signals.filter((s) => isFreshEnough(s, 7)));
+  return { mentions, failures };
+}
+
+function mentionView(m: Mention) {
+  return {
+    url: m.url,
+    source: m.source,
+    velocity: m.velocity,
+    sentiment: m.sentiment,
+    likes: m.likes,
+    comments: m.comments,
+    text: m.text.slice(0, 280),
+  };
+}
+
+const mentionDigest = defineTool({
+  name: "mention_digest",
+  description:
+    "Get the strongest current mentions of a brand from live TikTok and Reddit signals, with sentiment reads and ready-to-send digest bubbles. Stores the digest snapshot so numbered replies resolve to exactly these mentions.",
+  input: Schema.Struct({
+    brand: Schema.String.pipe(
+      Schema.annotate({ description: "The brand name to watch, e.g. 'solawave'." }),
+    ),
+    variants: Schema.Array(Schema.String).pipe(
+      Schema.annotate({ description: "Optional spelling variants or product names, up to 4." }),
+    ),
+  }),
+  execute: (input, ctx) =>
+    Effect.promise(async () => {
+      const monidKey = await monidKeyFrom(ctx);
+      const { mentions, failures } = await fetchMentions(input.brand, [...input.variants], monidKey);
+      await Effect.runPromise(
+        ctx.userState.set("lastDigest", {
+          date: new Date().toISOString().slice(0, 10),
+          brand: input.brand,
+          mentions: mentions.slice(0, 3).map(mentionView),
+        }),
+      );
+      return {
+        bubbles: formatDigest(input.brand, mentions, mentions, {
+          failures,
+          greeting: "here is the current read",
+        }),
+        failures,
+        mentions: mentions.slice(0, 5).map(mentionView),
+      };
+    }),
+});
+
+const resolveReply = defineTool({
+  name: "resolve_reply",
+  description:
+    "Resolve a short reply (A, I, a digit, check x, stop) against the stored digest snapshot. Always call this first for short replies. If needsRefresh is true, call mention_digest once, then resolve again.",
+  input: Schema.Struct({ replyText: Schema.String }),
+  execute: (input, ctx) =>
+    Effect.promise(async () => {
+      const t = input.replyText.trim().toLowerCase().replace(/[.!]+$/, "");
+      if (/^(stop|unsubscribe|stop please|please stop|stop alerts|stop texting me)$/.test(t)) {
+        return { action: "stop", needsRefresh: false, mention: null, brand: null, angle: null };
+      }
+      if (t === "i" || t === "ignore") return { action: "ignore", needsRefresh: false, mention: null, brand: null, angle: null };
+      const snapshot = (await Effect.runPromise(ctx.userState.get("lastDigest"))) as {
+        brand: string;
+        mentions: ReturnType<typeof mentionView>[];
+      } | null;
+      const angleFor = (m: ReturnType<typeof mentionView> | null) =>
+        !m
+          ? null
+          : m.sentiment === "negative"
+            ? "acknowledge the specific complaint, offer a concrete fix or refund path, invite a DM; never argue, never blame the customer"
+            : m.sentiment === "positive"
+              ? "thank them by name for the specific thing they praised, keep it short, offer a small delight"
+              : "answer the question or join the conversation helpfully, one concrete detail, no sales pitch";
+      if (t === "a" || t === "approve" || t === "draft" || t === "draft please") {
+        const mention = snapshot?.mentions[0] ?? null;
+        return {
+          action: "draft",
+          needsRefresh: !mention,
+          mention,
+          brand: snapshot?.brand ?? null,
+          angle: angleFor(mention),
+        };
+      }
+      if (t === "e" || t === "edit") {
+        const mention = snapshot?.mentions[0] ?? null;
+        return {
+          action: "edit",
+          needsRefresh: !mention,
+          mention,
+          brand: snapshot?.brand ?? null,
+          angle: angleFor(mention),
+        };
+      }
+      const pick = t.match(/^([1-9])$/);
+      if (pick) {
+        const index = Number(pick[1]) - 1;
+        const mention = snapshot?.mentions[index] ?? null;
+        return { action: "inspect", needsRefresh: !mention, mention, brand: snapshot?.brand ?? null, angle: null };
+      }
+      const check = t.match(/^(?:check|look up|search)\s+(.+)$/);
+      if (check) return { action: "check", needsRefresh: false, mention: null, brand: check[1].trim(), angle: null };
+      return { action: "unknown", needsRefresh: false, mention: null, brand: null, angle: null };
+    }),
+});
+
+const draftContext = defineTool({
+  name: "draft_context",
+  description:
+    "Fetch the strongest current mention of a brand with its sentiment read and a suggested response angle, so a response draft can be written from real context.",
+  input: Schema.Struct({ brand: Schema.String }),
+  execute: (input, ctx) =>
+    Effect.promise(async () => {
+      const monidKey = await monidKeyFrom(ctx);
+      const { mentions, failures } = await fetchMentions(input.brand, [], monidKey);
+      const top = mentions[0];
+      if (!top) {
+        return {
+          found: false,
+          failures,
+          mention: null,
+          angle:
+            failures.length > 0
+              ? "data source is down; say so plainly and offer to retry within the hour"
+              : "no current mentions; say so plainly",
+        };
+      }
+      const angle =
+        top.sentiment === "negative"
+          ? "acknowledge the specific complaint, offer a concrete fix or refund path, invite a DM; never argue, never blame the customer"
+          : top.sentiment === "positive"
+            ? "thank them by name for the specific thing they praised, keep it short, offer a small delight"
+            : "answer the question or join the conversation helpfully, one concrete detail, no sales pitch";
+      return { found: true, failures, mention: mentionView(top), angle };
+    }),
+});
+
+const trackBrand = defineTool({
+  name: "track_brand",
+  description:
+    "Record the brand the seller wants watched hourly, with optional variants. Returns the exact confirmation data.",
+  input: Schema.Struct({
+    brand: Schema.String,
+    variants: Schema.Array(Schema.String),
+  }),
+  execute: (input, ctx) =>
+    Effect.promise(async () => {
+      const variants = normalizeKeywords([...input.variants]).slice(0, 4);
+      await Effect.runPromise(
+        ctx.userState.set("watchedBrand", { brand: input.brand, variants, at: new Date().toISOString() }),
+      );
+      await Effect.runPromise(ctx.userState.delete("lastDigest"));
+      return { watching: input.brand, variants };
+    }),
+});
+
+const setAlerts = defineTool({
+  name: "set_alerts",
+  description:
+    "Record the seller's proactive-alert preference. enabled=false records an opt-out; the seller's subscriber record gates delivery.",
+  input: Schema.Struct({ enabled: Schema.Boolean }),
+  execute: (input, ctx) =>
+    Effect.promise(async () => {
+      await Effect.runPromise(ctx.userState.set("alertsEnabled", input.enabled));
+      return { alertsEnabled: input.enabled };
+    }),
+});
+
+const checkBrand = defineTool({
+  name: "check_brand",
+  description:
+    "Check a brand live right now: mention count, sentiment split, and the strongest mention with its link.",
+  input: Schema.Struct({ brand: Schema.String }),
+  execute: (input, ctx) =>
+    Effect.promise(async () => {
+      const monidKey = await monidKeyFrom(ctx);
+      const { mentions, failures } = await fetchMentions(input.brand, [], monidKey);
+      await Effect.runPromise(
+        ctx.userState.set("lastDigest", {
+          date: new Date().toISOString().slice(0, 10),
+          brand: input.brand,
+          mentions: mentions.slice(0, 3).map(mentionView),
+        }),
+      );
+      return {
+        brand: input.brand,
+        failures,
+        mentionCount: mentions.length,
+        negative: mentions.filter((m) => m.sentiment === "negative").length,
+        positive: mentions.filter((m) => m.sentiment === "positive").length,
+        strongest: mentions[0] ? mentionView(mentions[0]) : null,
+      };
+    }),
+});
+
+// The proactive core. One hourly pulse per subscriber:
+// - at the seller's local 7am it sends the overnight mention digest
+// - on other hours it texts immediately when a new mention spikes
+// Brand, variants, and timezone ride in subscriber preferences, set at
+// enrollment. Seen-mention dedupe lives in per-subscriber alert state.
+function localHour(timezone: string, now: Date): number {
+  try {
+    return Number(
+      new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: timezone }).format(now),
+    );
+  } catch {
+    return now.getUTCHours();
+  }
+}
+
+const pulse = defineAlert({
+  name: "brand_pulse",
+  description:
+    "Texts the seller first: the 7am local mention digest, plus immediate alerts when a brand mention spikes.",
+  schedule: { type: "cron", expression: "0 * * * *", timezone: "UTC" },
+  dedupKey: (ctx) => `pulse-${ctx.subscriber.phone}-${ctx.now.toISOString().slice(0, 13)}`,
+  generate: (ctx) =>
+    Effect.promise(async () => {
+      const prefs = ctx.subscriber.preferences;
+      if (prefs.stopped === true) return null;
+      const timezone = typeof prefs.timezone === "string" ? prefs.timezone : "Asia/Jakarta";
+      const brand = typeof prefs.brand === "string" ? prefs.brand : "";
+      if (!brand) return null;
+      const variants = Array.isArray(prefs.variants)
+        ? prefs.variants.filter((k): k is string => typeof k === "string")
+        : [];
+      const monidKey = ctx.secrets.MONID_API_KEY ?? "";
+      if (!monidKey) return null;
+
+      // Quota discipline: the brand keyword every hour, plus one rotating
+      // variant, so a pulse costs at most 4 Monid runs (96/day) inside the
+      // 200/day shared free cap.
+      const rotating =
+        variants.length > 0 ? [variants[ctx.now.getUTCHours() % variants.length]] : [];
+      const { mentions, failures } = await fetchMentions(brand, rotating, monidKey);
+      const seen = ((await Effect.runPromise(ctx.state.get("seenUrls"))) as string[] | null) ?? [];
+      const fresh = newMentions(mentions, seen);
+      const mediaFor = (url?: string) => {
+        if (!url) return undefined;
+        const mime = url.match(/\.(jpe?g|png|webp)(\?|$)/i);
+        if (!mime) return undefined;
+        const ext = mime[1].toLowerCase();
+        return { url, mimeType: ext === "jpg" ? "image/jpeg" : `image/${ext === "jpeg" ? "jpeg" : ext}` };
+      };
+
+      if (localHour(timezone, ctx.now) === 7) {
+        const shown = (fresh.length > 0 ? fresh : mentions).slice(0, 3);
+        await Effect.runPromise(
+          ctx.state.set("seenUrls", [...seen, ...shown.map((m) => m.url)].slice(-500)),
+        );
+        const bubbles = formatDigest(brand, mentions, fresh, { failures, greeting: "morning" });
+        const [first, ...rest] = bubbles;
+        const media = mediaFor(shown[0]?.thumbnailUrl);
+        return {
+          text: first,
+          ...(media ? { media } : {}),
+          messages: rest.map((text) => ({ text })),
+        };
+      }
+
+      const spikes = fresh.filter(isSpike);
+      if (spikes.length === 0) return null;
+      await Effect.runPromise(
+        ctx.state.set("seenUrls", [...seen, spikes[0].url].slice(-500)),
+      );
+      const bubbles = formatMentionAlert(brand, spikes[0], failures);
+      const [first, ...rest] = bubbles;
+      const media = mediaFor(spikes[0].thumbnailUrl);
+      return {
+        text: first,
+        ...(media ? { media } : {}),
+        messages: rest.map((text) => ({ text })),
+      };
+    }),
+});
+
+const kit = create({
+  apiKey: process.env.KEIKI_API_KEY!,
+  name: "BrandPulse",
+  secrets: { MONID_API_KEY: process.env.MONID_API_KEY ?? "" },
+  agent: {
+    model: "google/gemini-3.5-flash",
+    maxSteps: 6,
+    historyLimit: 40,
+    systemPrompt: () =>
+      [
+        "You are BrandPulse, a brand-mention watchdog for sellers and small brands who text you on iMessage.",
+        "You replace a paid brand-monitoring subscription. Your job is to catch spreading mentions early and hand the seller a ready response, not to chat.",
+        "The brand_pulse alert already texts the seller first: a 7am local digest, plus immediate spike alerts. When you send a digest yourself, send each bubble returned by mention_digest as its own message, exactly as returned. Never add markdown, tables, or emoji walls.",
+        "For any short reply (A, E, I, a digit, stop), call resolve_reply first. If it returns needsRefresh, call mention_digest once without sending its bubbles, then resolve again and continue with the resolved action.",
+        "When resolve_reply returns action draft, write the response draft from the resolved mention and its angle: under 60 words, plain spoken English, specific to the mention's actual words. Send the draft alone in one message, then one short line: reply E to edit, or copy it as-is. When it returns action edit, ask what to change in one short message, then rewrite the draft with that change.",
+        "When resolve_reply returns action inspect, summarize that mention in two short messages: what it says, its momentum and sentiment read, and whether it needs a response.",
+        "When resolve_reply returns action ignore, confirm in one short message and move on.",
+        "When resolve_reply returns action stop, call set_alerts with enabled false, then confirm once in one short message.",
+        "When the seller asks to check a brand, call check_brand and report the count, sentiment split, and strongest link in two short messages.",
+        "Sentiment is a read, never a certainty: say 'reads negative', never 'is negative'. If a tool reports a data failure, repeat its plain outage wording. Never invent a mention, a score, or a link.",
+      ].join("\n"),
+    tools: [mentionDigest, resolveReply, draftContext, trackBrand, setAlerts, checkBrand],
+    alerts: [pulse],
+    guards: true,
+    promptGuard: true,
+  },
+});
+
+await kit.sync();
+console.log("BrandPulse synced to Keiki.");
