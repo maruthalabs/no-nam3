@@ -130,14 +130,18 @@ export const resolveReply = defineTool({
         brand: string;
         mentions: ReturnType<typeof mentionView>[];
       } | null;
-      const angleFor = (m: ReturnType<typeof mentionView> | null) =>
-        !m
-          ? null
-          : m.sentiment === "negative"
-            ? "acknowledge the specific complaint, offer a concrete fix or refund path, invite a DM; never argue, never blame the customer"
-            : m.sentiment === "positive"
-              ? "thank them by name for the specific thing they praised, keep it short, offer a small delight"
-              : "answer the question or join the conversation helpfully, one concrete detail, no sales pitch";
+      const angleFor = (m: ReturnType<typeof mentionView> | null) => {
+        if (!m) return null;
+        const words = m.text.replace(/#\S+/g, "").trim().split(/\s+/).filter(Boolean).length;
+        const vague = words < 6;
+        if (m.sentiment === "negative" && vague)
+          return "the mention is vague or hashtag-only, so do not assume they bought anything or had a bad experience. join the conversation kindly: acknowledge the feeling in their words, ask one genuine question about what fell short, and offer help if they want it. no return or refund offer unless they describe a purchase";
+        if (m.sentiment === "negative")
+          return "acknowledge the specific complaint in their words, offer a concrete fix or refund path, invite a DM; never argue, never blame the customer";
+        if (m.sentiment === "positive")
+          return "thank them by name for the specific thing they praised, keep it short, offer a small delight";
+        return "answer the question or join the conversation helpfully, one concrete detail, no sales pitch";
+      };
       if (t === "a" || t === "approve" || t === "draft" || t === "draft please") {
         const mention = snapshot?.mentions[0] ?? null;
         return {

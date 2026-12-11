@@ -1,18 +1,19 @@
-# no nam3 demo script (45 seconds, one iMessage thread)
+# no nam3 demo script (tests tab recording, about 50 seconds)
 
-goal: a judge sees the subscription die in one thread. no slides, no app tour. the watched brand is Solawave, chosen because real TikTok mentions exist today.
+goal: a judge sees the subscription die in one thread. recorded on the Keiki tests tab phone preview, portrait crop. the watched brand is samsung, rival xiaomi, both on real live data.
 
-## shots
+## beats
 
-1. 0-5s: phone lock screen. a text from no nam3 arrives on its own: "heads up: a post about samsung is spreading". voiceover line: "Brand24 charges $249 a month and checks every 12 hours. this agent texts you when it happens."
-2. 5-15s: open the thread. the alert bubble shows the post link preview and thumbnail, its pace index, and its like count. tap the link, the real TikTok opens for two seconds, back to the thread.
-3. 15-25s: reply "A". the response draft lands, written from the post's actual words, then the edit line. voiceover: "one tap turns a spreading mention into a ready response."
-4. 25-35s: reply "check samsung". live read lands: mention count, sentiment split, strongest link. voiceover: "live data through Monid, inspected before every run. this check cost $0."
-5. 35-45s: cut to the 7am digest landing on its own: overnight count, sentiment split, strongest mentions. end card: "no nam3. the $249 dashboard, dead. built on Keiki + Monid."
+1. 0-6s: send "watch samsung for me". the agent confirms the watch. caption: Brand24 checks every 12 hours for $249 a month. no nam3 watches hourly.
+2. 6-16s: send "check samsung now". live read lands: 20 mentions, the fresh negative post flagged with its link. caption: live TikTok data through Monid. this check cost $0.
+3. 16-26s: reply "A". the humble draft lands, written from the post's own words. caption: one tap drafts the response. you stay the sender.
+4. 26-34s: send "also watch xiaomi, they are our main rival". competitor watch confirmed. caption: it watches your rival too.
+5. 34-46s: send "give me the full picture on samsung". the brief lands: counts, top mentions, competitor line, one honest recommendation. caption: the full picture, one text away.
+6. 46-52s: end card: no nam3. the $249 dashboard, dead. built on Keiki + Monid.
 
 ## recording rules
 
-- record on a real iPhone in Messages, portrait, notifications on.
-- the spike alert and the digest must be triggered by the hourly pulse or the send API during recording, never faked with a second phone typing as the agent.
-- keep every bubble readable: no zoom cuts mid-bubble, one action per shot.
-- captions burned in, naming the price killed at shot 1 and the $0 check at shot 4.
+- every reply is the live agent on live data, never staged text.
+- screenshots captured after each reply lands, phone preview centered.
+- captions burned in, naming the price killed and the $0 data cost.
+- voiceover: warm, plain, one line per beat.
