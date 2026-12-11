@@ -59,7 +59,7 @@ Built for the Keiki + Monid "kill a subscription" contest.
 
 ## Sources
 
-- Contest post, prizes, and deadline: https://x.com/onkeiki/status/2131207679599116795.
+- Keiki: https://x.com/onkeiki and https://onkeiki.com. Monid: https://x.com/MonidHQ and https://monid.ai.
 - Brand24 plan prices, keyword and mention caps, 12-hour updates, TikTok from Team: https://planable.io/blog/brand24-alternatives/ and https://www.stork.ai/en/brand24 (both checked against brand24.com/pricing).
 - Keiki shared iMessage number for testing before a dedicated line: https://onkeiki.com/content/how-do-i-build-an-imessage-agent-without-managing-phone-lines-myself.
 - Keiki SDK surface used here: `@onkeiki/agents` 0.2.0 type definitions shipped in the installed package, plus https://onkeiki.com/docs/sdk.
