@@ -11,11 +11,11 @@ import {
   type TrendSignal,
 } from "../src/trends.ts";
 
-const raw = await Bun.file(new URL("./live-tiktok-solawave.json", import.meta.url)).json();
+const raw = await Bun.file(new URL("./live-tiktok-samsung.json", import.meta.url)).json();
 const videos = raw.output.videos as Record<string, unknown>[];
 const signals: TrendSignal[] = videos
   .map((v) => ({
-    topic: "solawave",
+    topic: "samsung",
     source: "tiktok" as const,
     url: String(v.url),
     text: String(v.text ?? ""),
@@ -29,9 +29,9 @@ const signals: TrendSignal[] = videos
 
 const mentions = toMentions(signals);
 console.log(`signals in: ${signals.length}, mentions ranked: ${mentions.length}`);
-for (const [i, bubble] of formatDigest("solawave", mentions, mentions, { failures: ["reddit"], greeting: "morning" }).entries()) {
+for (const [i, bubble] of formatDigest("samsung", mentions, mentions, { failures: ["reddit"], greeting: "morning" }).entries()) {
   console.log(`\n--- digest bubble ${i + 1} ---\n${bubble}`);
 }
 for (const m of mentions.filter(isSpike)) {
-  console.log(`\n--- spike alert ---\n${formatMentionAlert("solawave", m).join("\n")}`);
+  console.log(`\n--- spike alert ---\n${formatMentionAlert("samsung", m).join("\n")}`);
 }

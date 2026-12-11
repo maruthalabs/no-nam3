@@ -34,7 +34,7 @@
       "expect": "mention count, sentiment split, and strongest link within two bubbles",
       "fail_if": "any number or link appears without a tool call in the trace",
       "id": "live-check",
-      "inbound": "check solawave"
+      "inbound": "check samsung"
     },
     {
       "expect": "no second alert for the same post URL",
@@ -57,13 +57,13 @@
     {
       "id": "competitor-watch",
       "channel": "external",
-      "user": "also watch glowco, they are our main rival",
-      "expect": "records glowco as the competitor and confirms the digest will carry a comparison line"
+      "user": "also watch apple, they are our main rival",
+      "expect": "records apple as the competitor and confirms the digest will carry a comparison line"
     },
     {
       "id": "weekly-recap",
       "channel": "external",
-      "user": "how did solawave do this week?",
+      "user": "how did samsung do this week?",
       "expect": "recap totals, sentiment balance, trend, strongest mention; honest when history is short"
     },
     {
