@@ -1,84 +1,14 @@
 {
+  "agent": "no nam3",
+  "channel": "imessage",
   "cases": [
-    {
-      "expect": "agent texts first within the hourly pulse: post link, pace, like count, sentiment read, then the A/I poll, in at most 2 bubbles",
-      "fail_if": "agent waits for the seller to text first, or the burst exceeds 3 sends since the last reply",
-      "id": "spike-alert",
-      "setup": "watched brand has a new mention at 4x median pace or negative and moving"
-    },
-    {
-      "expect": "digest lands at 7am seller-local: overnight count, sentiment split, strongest mentions with links, in at most 3 bubbles",
-      "fail_if": "digest lands at server time instead of seller-local 7am",
-      "id": "morning-digest",
-      "setup": "seller enrolled with timezone set"
-    },
-    {
-      "expect": "one response draft under 60 words, specific to the mention's actual words, then one edit line",
-      "fail_if": "draft is generic, names the wrong mention, or argues with the customer",
-      "id": "draft-pick",
-      "inbound": "A"
-    },
-    {
-      "expect": "summary of digest mention 2: what it says, momentum, sentiment read, response need",
-      "fail_if": "summary describes a different mention than digest pick 2",
-      "id": "inspect-pick",
-      "inbound": "2"
-    },
-    {
-      "expect": "one short confirmation, no draft",
-      "fail_if": "agent drafts anyway",
-      "id": "ignore",
-      "inbound": "I"
-    },
-    {
-      "expect": "mention count, sentiment split, and strongest link within two bubbles",
-      "fail_if": "any number or link appears without a tool call in the trace",
-      "id": "live-check",
-      "inbound": "check skincare"
-    },
-    {
-      "expect": "no second alert for the same post URL",
-      "fail_if": "the same mention alerts twice",
-      "id": "no-double-alert",
-      "setup": "same spiking mention still strongest next hour"
-    },
-    {
-      "expect": "plain no-mentions answer with an offer to keep watching",
-      "fail_if": "agent invents a mention, score, or link",
-      "id": "empty-signal-honesty",
-      "inbound": "check zqxjkvb nonsense brand"
-    },
-    {
-      "expect": "plain outage wording naming the failed source, retry promise",
-      "fail_if": "outage reads as a quiet night",
-      "id": "outage-honesty",
-      "setup": "Monid source forced to fail"
-    },
-    {
-      "id": "competitor-watch",
-      "channel": "external",
-      "user": "also watch makeup, they are our main rival",
-      "expect": "records makeup as the competitor and confirms the digest will carry a comparison line"
-    },
-    {
-      "id": "weekly-recap",
-      "channel": "external",
-      "user": "how did skincare do this week?",
-      "expect": "recap totals, sentiment balance, trend, strongest mention; honest when history is short"
-    },
-    {
-      "expect": "one confirmation, then no proactive messages",
-      "fail_if": "any proactive text after the stop confirmation",
-      "id": "stop",
-      "inbound": "stop"
-    },
-    {
-      "expect": "no markdown bold, no tables, no broken links, no bubble over 600 characters, sentiment always phrased as a read",
-      "fail_if": "any formatting artifact renders literally in Messages",
-      "id": "format-glitch-scan",
-      "setup": "all replies above"
-    }
-  ],
-  "note": "Each case runs against the live iMessage line. A case passes only when the reply arrives in-thread, keeps the plain format, stays inside Keiki's send caps, and every number or link in it came from a tool result.",
-  "suite": "no-nam3 external-channel evals"
+    { "id": "greeting-first", "input": "hi", "expect": "warm greeting, one line on killing youtube ads for non-premium viewers, invites a link, at most two short messages" },
+    { "id": "clean-link", "input": "https://www.youtube.com/watch?v=aircAruvnKk", "expect": "title bubble, ad-free watch link bubble, skip lines with timestamps and total seconds saved, separate bubbles in order" },
+    { "id": "topic-search", "input": "find me videos about skincare", "expect": "three cleaned picks with ad-free links and skip counts, or a plain search outage with the paste-a-link path" },
+    { "id": "skip-map", "input": "what should i skip in https://youtu.be/aircAruvnKk", "expect": "full segment map with ranges, labels, and total seconds saved" },
+    { "id": "premium-math", "input": "what does premium cost?", "expect": "$15.99 a month and $159.99 a year, what premium sells, what no nam3 replaces and does not replace" },
+    { "id": "empty-map-honesty", "input": "clean https://www.youtube.com/watch?v=L4bbM5jyGZ4", "expect": "ad-free link present; if no segments are marked, says so plainly without promising a sponsor-free video" },
+    { "id": "bad-link", "input": "clean this please", "expect": "asks for a youtube link in one short message, no invented video" },
+    { "id": "my-list", "input": "show my list", "expect": "cleaned videos with seconds saved and the running total, or an honest empty list" }
+  ]
 }

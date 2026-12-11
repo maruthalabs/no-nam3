@@ -1,94 +1,80 @@
 # no nam3
 
-An iMessage agent that kills the brand-monitoring subscription.
+An iMessage agent that kills YouTube Premium for people who do not pay for it.
 
-![no nam3 proof of work: the iMessage thread, use case, flow, and test evidence](docs/no-nam3-proof.png)
-
-![no nam3 proof of work, second half: the kill comparison and the proof panel](docs/no-nam3-proof-2.png)
+Text no nam3 a YouTube link. It texts back an ad-free watch link, the sponsor segments inside the video with exact timestamps to skip, and a plain read of what the room under the video is saying. No app to install, no dashboard. It lives in iMessage, where you already are.
 
 ## The use case
 
-A small brand or marketplace seller cannot watch TikTok, Reddit, and YouTube all day. The dashboard they pay for checks in every 12 hours. A complaint or a viral praise post is noticed long after the moment to respond has passed.
+YouTube Premium costs $15.99 a month for one person, $159.99 a year, and the price just went up again. Most people pay it for one reason: no ads. The free viewer gets pre-roll ads, mid-roll ads, and sponsor reads baked into the video itself, with no map of where they sit.
 
-no nam3 watches for them. It checks every hour, texts first when a mention starts spreading, and turns one tap into a ready response draft. The owner never opens a dashboard. Everything happens in iMessage, where they already are.
+no nam3 removes all three layers for non-premium viewers:
 
-Brand24's entry plan costs $249 a month for 3 keywords and 2,000 mentions. It updates only every 12 hours. TikTok stays out until the $349 Team plan. A small brand can be getting ratioed for half a day before its paid dashboard notices.
+- The ad-free link plays the video through a public player front door with no YouTube ads at all. The agent health-checks the doors on every request and only sends a link that answered live.
+- The skip map lists every marked sponsor read, self-promo, intro, and filler segment with exact timestamps, and totals the seconds you save.
+- The room read quotes the top comments, so you know whether the video is worth your time before you tap.
 
-no nam3 texts first instead. It checks TikTok, Reddit, and YouTube every hour through Monid. The moment a mention of your brand starts spreading, you get a text with the post, its pace, and a sentiment read. Reply `A` and it drafts your response from the post's actual words.
-
-Every morning at 7am local time it sends the overnight digest. The digest counts the mentions, splits them by sentiment, and puts the strongest ones first. Name a competitor once and every digest carries one plain comparison line: their mention volume and complaint balance against yours. Ask how the week went and it recaps the stretch: totals, sentiment balance, whether volume is rising or cooling, and the strongest mention.
+Ask for a topic instead of a link ("find me videos about skincare") and it searches YouTube through Monid's free endpoints, then cleans the top picks the same way.
 
 ## The kill math
 
-- Brand24 Individual: $249/mo on monthly billing ($199/mo billed annually), 3 keywords, 2,000 mentions/mo, updates every 12 hours, TikTok only from Team at $349/mo. Prices from Brand24 pricing summaries checked against brand24.com/pricing.
-- no nam3 data: Monid free social endpoints at $0 per call inside the free caps (50/hour, 200/day shared). The data layer inspects every endpoint before running and refuses any run priced above $0 (with a settled-cost check as the fallback guard), so the agent can never bill silently. The hourly pulse checks the brand across three sources, plus the competitor when one is set: at most 6 search runs an hour, 144 a day, inside the free tier. Comment reads run only when a draft or brief asks for them.
-- Speed: Brand24's entry tier refreshes every 12 hours. no nam3 checks hourly and texts on the spike, not on a dashboard visit.
+- YouTube Premium Individual: $15.99/mo, $159.99/year ($191.88 a year at the monthly rate). Family $26.99/mo, Student and Premium Lite $8.99/mo. Prices read on YouTube's own plans pages and corroborated by NerdWallet and Digital Trends coverage of the 2026 price rise.
+- What Premium sells: ad-free videos, background play, offline downloads, YouTube Music Premium.
+- What no nam3 replaces: ad-free viewing and background-friendly playback, at $0 data cost. It does not replace downloads or YouTube Music, and it says so plainly.
+- If ads are the reason you pay, that is $191.88 a year back. If downloads or music are the reason, Premium still earns its keep.
 
-## Value above Brand24, line by line
+## Value above Premium, line by line
 
-| | Brand24 Individual | Brand24 Team | Brand24 Pro | no nam3 |
-|---|---|---|---|---|
-| Price | $249/mo ($199 annual) | $349/mo ($299 annual) | $499/mo ($399 annual) | $0 data cost |
-| Update speed | every 12 hours | every 12 hours | real-time | hourly checks, texts first on a spike |
-| TikTok | not included | included | included | included |
-| Reddit + YouTube | included | included | included | included |
-| Where it reaches you | web dashboard, reports | web dashboard, reports | web dashboard, reports | iMessage, the app already open |
-| Response draft | none; you write it | none; you write it | AI assistant in dashboard | one tap (reply A), grounded in the post and its top comments |
-| Reads the comments | engagement counts | engagement counts | engagement counts | top comments quoted; the draft answers the room's real question |
-| Competitor line | presence score in reports | presence score in reports | presence score in reports | one plain comparison line in every digest |
-
-Prices and plan gates read on brand24.com/pricing (checked 2026-12-11 and again 2026-12-12). Brand24 covers more sources overall (news, blogs, X, podcasts) and deeper analytics; no nam3 wins where a small seller lives: speed to the phone, TikTok without the $349 tier, and a draft ready to send instead of a dashboard to visit.
+| | YouTube Premium | no nam3 |
+|---|---|---|
+| Price | $15.99/mo, $159.99/year | $0 data cost |
+| YouTube ads | removed | removed, through a health-checked ad-free player link |
+| Sponsor reads inside the video | still there, you scrub manually | marked with timestamps and seconds saved, so you skip in one tap |
+| Worth-my-time check | thumbnails and hope | top comments quoted before you commit |
+| Topic search | YouTube search, then ads | text a topic, get cleaned picks with skip counts |
+| Where it reaches you | the YouTube app | iMessage, the app already open |
+| Downloads and music | included | not replaced, stated plainly |
 
 ## How it works
 
-- Keiki runs the iMessage line, the agent loop, and the team inbox. `src/agent.ts` defines the agent with the `@onkeiki/agents` SDK (0.2.0) and syncs it with `kit.sync()`.
-- Proactive sends are a Keiki scheduled alert (`no_nam3_pulse`). It runs hourly: at the seller's local 7am it sends the digest, and on other hours it texts immediately when a new mention spikes (4x the median pace, or negative and moving). Seen mentions are deduplicated per subscriber so nothing alerts twice. Every proactive burst stays inside Keiki's limit of 3 sends since the recipient's last reply.
-- Tools: `mention_digest` (strongest mentions, stored as a snapshot), `resolve_reply` (maps `A`, `I`, digits, `check x`, and `stop` to the exact mentions the seller saw), `draft_context` (the strongest mention plus a response angle), `track_brand`, `track_competitor` (the rival compared in every digest), `weekly_recap` (the week's totals and trend), `set_alerts`, and `check_brand`.
-- Monid supplies all data through six pinned free endpoints (`src/monid.ts`), each verified at $0 by live inspect: TikTok, Reddit, and YouTube search, plus the comments endpoint for each. Search feeds the hourly watch; comments feed the draft, so a response answers what the room under the post is actually asking. The price guard inspects before every run and refuses any price above $0; where a network refuses the inspect call itself, only the pinned endpoints may run, and the settled cost must read $0 or the data is refused. A source that fails is named in the digest with its reason; it never reads as a quiet night.
-- `src/trends.ts` holds the pure logic: source-normalized momentum (each source's median mention counts as 100, so TikTok view counts cannot drown Reddit), a plain sentiment lexicon that always reports a read rather than a certainty, spike detection, mention deduplication, and reply parsing. It is unit-tested so replies stay clean over a real gateway: no markdown, no tables, no invented numbers.
+- Keiki runs the iMessage line and the agent loop. `src/agent.ts` defines the agent with the `@onkeiki/agents` SDK (0.2.0) and syncs it with `kit.sync()`. The model is Keiki's Maru routing at high reasoning effort.
+- Tools: `clean_video` (one link in, ad-free link plus skip map plus room read out), `find_videos` (topic search through Monid, top picks cleaned), `skip_map` (the full segment map for one video), `premium_math` (the verified price comparison), and `my_list` (your cleaned videos and running seconds saved).
+- Monid supplies search and comments through pinned free endpoints (`src/monid.ts`): YouTube search and YouTube comments, each verified at $0 by live inspect. The data layer inspects every endpoint before running and refuses any price above $0, with a settled-cost check as the fallback guard, so the agent can never bill silently.
+- `src/youtube.ts` holds the ad-kill logic: video-id parsing for every YouTube link shape, the SponsorBlock community segment database (404 means no segments marked yet, handled as an honest empty map), YouTube's oEmbed title lookup, and the ad-free front doors with a live health check and an honest YouTube fallback when both doors are down. Segment math, clock formatting, and bubble building are pure functions, unit-tested so replies stay clean over a real gateway: no markdown, no tables, no invented numbers.
 
 ## Skills exported into the agent
 
 no nam3 runs on the same working methods its builder uses, written into its instructions and checked live before anything ships:
 
-- Evidence discipline: every number comes from a tool result in the same conversation and is re-checked before sending; every mention claim carries its link; sentiment is a read with a reason, never a verdict.
-- Verification before reporting: bubble counts are counted as they send, and a brief is not delivered until every bubble is out.
-- Skilled drafting craft: the exact detail first, one concrete remedy, a human close, varied openers, and a banned-filler list. A draft that could fit any brand is rewritten until only this seller could send it.
-- Outage honesty: a failed source is named with its reason. A quiet day and a broken feed are different things.
+- Evidence discipline: every number comes from a tool result in the same conversation and is re-checked before sending; every claim carries its link; a segment map is described as marked data, never as proof a video is sponsor-free.
+- Verification before reporting: bubble counts are counted as they send, and a clean result is not delivered until every bubble is out.
+- Skilled output craft: the ad-free link is always present, skip lines name exact timestamps, and the agent's own verdict sentence must fit only this video or it gets rewritten. A banned-filler list keeps the voice human.
+- Outage honesty: a failed source is named with its reason, and what still works is said in the same breath. A quiet result and a broken feed are different things.
 
 ## Proof of work
 
-- 39 of 39 unit tests pass on the ranking, sentiment, spike, dedupe, competitor comparison, weekly recap, and formatting logic, including negative cases: substring sentiment traps, duplicate URLs, zero-engagement mentions, outage wording, and the digest freshness rule.
-- The strict TypeScript typecheck is clean on the shipped agent.
-- `demo/live-proof.ts` replays real Monid TikTok output from a live capture: 8 mentions ranked, the strongest at pace index 59,677 with 1,606,890 likes, and the spike alert fires. The screenshots above show the exact bubbles that run produced.
-- Every data run costs $0: the Monid layer inspects each endpoint before running and refuses any price above zero, and a run that never completes fails loudly instead of reading as a quiet night.
+- Live clean of a real video (3Blue1Brown, "But what is a neural network?"): ad-free link through the piped door, 4 marked segments (intro, like-and-subscribe ask, sponsor ad, outro), 88 seconds saved. The exact bubbles that run produced are in the demo.
+- 14 of 14 unit tests pass on the YouTube logic (link parsing, clock formatting, segment parsing, saved-seconds math, bubble honesty cases), and the strict TypeScript typecheck is clean on the shipped agent.
+- Every Monid data run costs $0: the layer inspects each endpoint before running and refuses any price above zero.
+
+## Honest limits
+
+- Sponsor segments come from a community database. Coverage grows over time; a brand-new video may have no marked segments yet, and the agent says so instead of promising a clean video.
+- Ad-free playback rides on public player instances. The agent health-checks them on every request and falls back to the YouTube link with a plain note when both are down.
+- Downloads and YouTube Music Premium are not replaced.
 
 ## Run it
 
 ```
 bun install
 bun test
-KEIKI_API_KEY=... MONID_API_KEY=... bun run src/agent.ts
-MONID_API_KEY=... bun run src/proactive.ts --brand solawave
-bun run demo/live-proof.ts
+KEIKI_API_KEY=<your keiki key>
+MONID_API_KEY=<your monid key>
+bun run src/agent.ts
 ```
 
-`demo/live-proof.ts` replays real Monid TikTok output through the shipped ranking and formatting code. Keys live in the environment only. Nothing secret is committed.
+Keys live in the environment only. Nothing secret is committed. Setup details sit in `SETUP.md`.
 
 ## Evals
 
-`evals/cases.json` lists the external-channel cases this agent is held to. They cover the spike alert, draft pick, inspect pick, and ignore. They also cover the live check, empty-signal honesty, and outage honesty. No double alerts, stop, and a format-glitch scan close the list.
-
-Built for the Keiki + Monid "kill a subscription" contest.
-
-## Setup
-
-The full setup, character, model routing, output modes, tools, data rules, and honest limits, lives in [SETUP.md](SETUP.md), mirrored from the Keiki dashboard.
-
-## Sources
-
-- Keiki: https://x.com/onkeiki and https://onkeiki.com. Monid: https://x.com/MonidHQ and https://monid.ai.
-- Brand24 plan prices, keyword and mention caps, 12-hour updates, TikTok from Team: https://planable.io/blog/brand24-alternatives/ and https://www.stork.ai/en/brand24 (both checked against brand24.com/pricing).
-- Keiki shared iMessage number for testing before a dedicated line: https://onkeiki.com/content/how-do-i-build-an-imessage-agent-without-managing-phone-lines-myself.
-- Keiki SDK surface used here: `@onkeiki/agents` 0.2.0 type definitions shipped in the installed package, plus https://onkeiki.com/docs/sdk.
-- Monid free TikTok endpoint shape and caps: live inspect and run responses from api.monid.ai, captured in the demo fixtures.
+`evals/cases.json` lists the external-channel cases this agent is held to: greeting-first contact, link cleaning, topic search, skip map, premium math, empty-map honesty, and outage honesty.

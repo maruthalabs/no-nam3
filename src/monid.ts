@@ -43,7 +43,12 @@ async function callJson(
 ): Promise<Record<string, unknown>> {
   const res = await fetch(`${BASE}${path}`, {
     method,
-    headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${key}`,
+      "user-agent": "no-nam3/1.0 (Keiki agent; +https://github.com/maruthalabs/no-nam3)",
+      accept: "application/json",
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
     signal: AbortSignal.timeout(30_000),
   });
