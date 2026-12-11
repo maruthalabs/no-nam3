@@ -2,7 +2,7 @@
 // the local connectors use: inspect first, refuse any run priced above $0,
 // and refuse loudly if the settled cost is not $0.
 //
-// API shape verified live 2026-12-11 against the local TikTok connector:
+// API shape verified live against the local TikTok connector:
 // POST /v1/inspect {provider:"sft", endpoint} -> price.amount.value
 // POST /v1/run {provider, endpoint, input:{body:{...}}} -> {runId, status}
 // GET /v1/runs/<id> -> {status:"COMPLETED", output:{videos:[...]}, actualCost}

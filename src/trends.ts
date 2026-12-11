@@ -1,4 +1,4 @@
-// BrandPulse core logic. Pure functions only: no network, no SDK imports.
+// no nam3 core logic. Pure functions only: no network, no SDK imports.
 // Everything here is unit-tested so the iMessage surface stays glitch-free.
 
 export interface TrendSignal {
@@ -163,6 +163,84 @@ export function formatMentionAlert(brand: string, m: Mention, failures: string[]
     `heads up: a ${m.source} post about ${brand} ${tone} (${momentumLabel(m.velocity)}, ${m.likes.toLocaleString("en-US")} likes)\n${m.url}${note}`,
     "reply A and i will draft a response. reply I to ignore it.",
   ];
+}
+
+// --- Competitor comparison ---
+
+export interface BrandSnapshot {
+  brand: string;
+  mentionCount: number;
+  negative: number;
+  positive: number;
+  topVelocity: number;
+}
+
+export function snapshotOf(brand: string, mentions: Mention[]): BrandSnapshot {
+  return {
+    brand,
+    mentionCount: mentions.length,
+    negative: mentions.filter((m) => m.sentiment === "negative").length,
+    positive: mentions.filter((m) => m.sentiment === "positive").length,
+    topVelocity: mentions[0]?.velocity ?? 0,
+  };
+}
+
+// One plain comparison line for the digest: volume and complaint balance.
+export function compareLine(yours: BrandSnapshot, theirs: BrandSnapshot): string {
+  const volume =
+    yours.mentionCount === theirs.mentionCount
+      ? "even on mention volume"
+      : yours.mentionCount > theirs.mentionCount
+        ? "you are ahead on mention volume"
+        : "they are ahead on mention volume";
+  const complaints =
+    yours.negative === theirs.negative
+      ? "complaints are even"
+      : yours.negative > theirs.negative
+        ? "you carry more complaints"
+        : "they carry more complaints";
+  return `vs ${theirs.brand}: ${theirs.mentionCount} mentions (${theirs.negative} negative). ${volume}; ${complaints}.`;
+}
+
+// --- Weekly recap ---
+
+export interface HistoryEntry {
+  date: string; // yyyy-mm-dd
+  brand: string;
+  count: number;
+  negative: number;
+  positive: number;
+  topUrl: string;
+  topVelocity: number;
+}
+
+export function formatWeeklyRecap(brand: string, entries: HistoryEntry[]): string[] {
+  const mine = entries.filter((e) => e.brand === brand).slice(-7);
+  if (mine.length === 0) {
+    return [
+      `no recap yet for ${brand}. i need a few days of digests first.`,
+      "the 7am digest builds the history. ask again after a few mornings.",
+    ];
+  }
+  const total = mine.reduce((s, e) => s + e.count, 0);
+  const neg = mine.reduce((s, e) => s + e.negative, 0);
+  const pos = mine.reduce((s, e) => s + e.positive, 0);
+  const strongest = [...mine].sort((a, b) => b.topVelocity - a.topVelocity)[0];
+  const half = Math.floor(mine.length / 2);
+  const trend =
+    mine.length >= 4
+      ? mine.slice(half).reduce((s, e) => s + e.count, 0) >= mine.slice(0, half).reduce((s, e) => s + e.count, 0)
+        ? "mention volume is holding or rising"
+        : "mention volume is cooling"
+      : "still building the baseline";
+  const bubbles = [
+    `${brand}, last ${mine.length} day${mine.length === 1 ? "" : "s"}: ${total} mentions (${pos} positive, ${neg} negative). ${trend}.`,
+  ];
+  if (strongest.topUrl) {
+    bubbles.push(`strongest mention of the stretch (pace index ${strongest.topVelocity.toLocaleString("en-US")}):\n${strongest.topUrl}`);
+  }
+  bubbles.push("reply A for a draft response to the strongest, or check a competitor by name.");
+  return bubbles.slice(0, 3);
 }
 
 // Digest in at most 3 bubbles. `fresh` holds mentions not seen before this

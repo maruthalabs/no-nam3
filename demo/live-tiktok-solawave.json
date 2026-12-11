@@ -1,0 +1,164 @@
+{
+  "runId": "01M9HYKCSV0R8ZQ3ZAJ78M8FNM",
+  "provider": "sft",
+  "endpoint": "/free/tiktok/search",
+  "tenantId": "main",
+  "status": "COMPLETED",
+  "output": {
+    "query": "solawave",
+    "videos": [
+      {
+        "id": "7715544478286630175",
+        "url": "https://www.tiktok.com/@beautyblushquest/video/7715544478286630175",
+        "author": {
+          "handle": "beautyblushquest",
+          "displayName": "beautyblushquest"
+        },
+        "text": "sunset on the water, solawave on our faces, nobody in a hurry #solawave #redlighttherapy #skincareroutine",
+        "likes": 1606890,
+        "comments": 2075,
+        "shares": 167379,
+        "views": 6638412,
+        "durationSeconds": 11,
+        "postedAt": "2026-12-04T20:13:16.000Z",
+        "thumbnailUrl": "https://example.invalid/thumb.jpg"
+      },
+      {
+        "id": "7716630149915086094",
+        "url": "https://www.tiktok.com/@glowbystasia/video/7716630149915086094",
+        "author": {
+          "handle": "glowbystasia",
+          "displayName": "Stasia | Mom + Home"
+        },
+        "text": "Making room for my skincare routine even during the busiest season\u2728 #solawave #wfh #ledmask #giftideasforher #tiktokshopholidayhaul @Solawave",
+        "likes": 44849,
+        "comments": 234,
+        "shares": 5226,
+        "views": 240669,
+        "durationSeconds": 14,
+        "postedAt": "2026-12-07T18:26:56.000Z",
+        "thumbnailUrl": "https://example.invalid/thumb.jpg"
+      },
+      {
+        "id": "7715519139690892564",
+        "url": "https://www.tiktok.com/@eun_mlx/video/7715519139690892564",
+        "author": {
+          "handle": "eun_mlx",
+          "displayName": "\u22c6.\uaa86\u09ce\ud835\ude40\ud835\ude6a\ud835\ude63\u1863\ud802\udf69\ud83c\udf37\u025e\u02da\u22c6"
+        },
+        "text": "Yo ser\u00eda el polic\u00eda \ud83d\udc8b\ud83d\ude4f #lacostadelasolasmanhwa  #thecoastofthewaves #manhwabl  #manhwareccomendation  #boyslove",
+        "likes": 4285,
+        "comments": 16,
+        "shares": 148,
+        "views": 25210,
+        "durationSeconds": 14,
+        "postedAt": "2026-12-04T18:34:53.000Z",
+        "thumbnailUrl": "https://example.invalid/thumb.jpg"
+      },
+      {
+        "id": "7715593524070075661",
+        "url": "https://www.tiktok.com/@stephs.studios/video/7715593524070075661",
+        "author": {
+          "handle": "stephs.studios",
+          "displayName": "steph \ud83e\udd8b"
+        },
+        "text": "Time for another PR haul \u2728 let me know if you want a video on any of these products!! \ud83d\udc96\ud83e\udd17 THANK YOU @ONE SIZE BEAUTY @Valentino.Beauty @langehair @LoopyCases @Chapstick @sttropeztan @buxomcosmetics @aoramexico @Maybelline NY @YISE Beauty @BKBEAUTY @BondiBoost @dieux @Benefit Cosmetics @Solawave @Solawave Beauty @ColourPop Cosmetics @moiracosmetics  #prhaul #prhaulunboxing #newmakeup #makeupcollection #ultahaul",
+        "likes": 813,
+        "comments": 77,
+        "shares": 4,
+        "views": 4742,
+        "durationSeconds": 275,
+        "postedAt": "2026-12-04T23:23:36.000Z",
+        "thumbnailUrl": "https://example.invalid/thumb.jpg"
+      },
+      {
+        "id": "7716497516002299167",
+        "url": "https://www.tiktok.com/@tangleteezer/video/7716497516002299167",
+        "author": {
+          "handle": "tangleteezer",
+          "displayName": "Tangle Teezer"
+        },
+        "text": "\u2728 On the 7th day of the holiday season, we're giving away... your recharge & reset essentials\u2728 \u2744\ufe0f Enter for the chance to win: \ud83c\udf81 The Complete Carebrush\u2122 Straight to Wavy in Satin Rose, The Ultimate Detangler\u2122 Straight to Wavy in Gold Chrome, and The Mini Ultimate Detangler\u2122 Straight to Wavy in Satin Pink Chrome. \ud83c\udf81 @solawave Red Light LED Mask \ud83c\udf81 @laneige_uk Strawberry Shortcake Lip Mask, Bouncy & Firm Eye Sleep Mask, and Bouncy & Firm Sleeping Mask To enter: \u2728 Follow @tangleteezer @Solawave & @LANEIGE UK  \u2728 Like this post \u2728 Tag a friend you'd share this with NO PURCHASE NECESSARY. Open to legal residents of the UK, and the 50 US & DC, 18+. Begins 7.12.26 at 5PM GMT and ends on 14.12.26 at 11:59 GMT. Eligibility and other restrictions apply. See official rules linked in our bio for additional eligibility restrictions, entry methods, prize descriptions/ restrictions, odds, and complete details. Sponsor: Tangle Teezer. #tangleteezer #12daysofgiveaways #holidays",
+        "likes": 703,
+        "comments": 385,
+        "shares": 27,
+        "views": 17334,
+        "durationSeconds": 15,
+        "postedAt": "2026-12-07T17:00:00.000Z",
+        "thumbnailUrl": "https://example.invalid/thumb.jpg"
+      },
+      {
+        "id": "7717780843225271582",
+        "url": "https://www.tiktok.com/@beautyblushquest/video/7717780843225271582",
+        "author": {
+          "handle": "beautyblushquest",
+          "displayName": "beautyblushquest"
+        },
+        "text": "study session with the red light mask on and a squishy keeping my hands busy #studywithme #redlightmask #solawave",
+        "likes": 163,
+        "comments": 0,
+        "shares": 6,
+        "views": 5942,
+        "durationSeconds": 14,
+        "postedAt": "2026-12-10T20:51:32.000Z",
+        "thumbnailUrl": "https://example.invalid/thumb.jpg"
+      },
+      {
+        "id": "7715848315094584589",
+        "url": "https://www.tiktok.com/@dinmaxo/video/7715848315094584589",
+        "author": {
+          "handle": "dinmaxo",
+          "displayName": "Dinmaxo"
+        },
+        "text": "Excited for my winter diaries! First up on the agenda is being consistent with my hydrating winter skincare routine!!  My Tried & True products:  @CeraVe face wash, @Tower 28 Beauty SOS spray, @Solawave red light mask, @Neutrogena sunscreen, @anua_global barrier serum & @haruharu wonder toner.  #wintereset #skincare #morningroutine #fyp #blackskincare",
+        "likes": 152,
+        "comments": 30,
+        "shares": 1,
+        "views": 1580,
+        "durationSeconds": 63,
+        "postedAt": "2026-12-05T15:52:23.000Z",
+        "thumbnailUrl": "https://example.invalid/thumb.jpg"
+      },
+      {
+        "id": "7716083699036556574",
+        "url": "https://www.tiktok.com/@cindydnguyen/video/7716083699036556574",
+        "author": {
+          "handle": "cindydnguyen",
+          "displayName": "Cindy"
+        },
+        "text": "Day 5: my first real Christmas tree + girls night in",
+        "likes": 142,
+        "comments": 8,
+        "shares": 2,
+        "views": 1460,
+        "durationSeconds": 108,
+        "postedAt": "2026-12-06T07:06:02.000Z",
+        "thumbnailUrl": "https://example.invalid/thumb.jpg"
+      }
+    ]
+  },
+  "providerResponse": {
+    "httpStatus": 200
+  },
+  "price": {
+    "type": "PER_CALL",
+    "amount": {
+      "value": 0,
+      "currency": "USD"
+    }
+  },
+  "billing": {
+    "reportedCost": {
+      "currency": "USD",
+      "value": 0,
+      "unit": "MICRO_DOLLAR"
+    }
+  },
+  "resultCount": 1,
+  "billedUnits": 1,
+  "createdAt": "2026-12-11T07:03:10.393Z",
+  "completedAt": "2026-12-11T07:03:15.374Z",
+  "hints": {
+    "retrieve the response later": "curl https://api.monid.ai/v1/runs/01M9HYKCSV0R8ZQ3ZAJ78M8FNM -H 'Authorization: Bearer <API_KEY>'"
+  }
+}

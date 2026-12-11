@@ -1,5 +1,5 @@
 // Local live proof: feeds real Monid TikTok output for a watched brand
-// (captured 2026-12-11 through the local connector) through the exact
+// (captured through the local connector) through the exact
 // mention, sentiment, spike, and formatting code the agent ships.
 // Run: bun run demo/live-proof.ts
 import {
@@ -11,7 +11,7 @@ import {
   type TrendSignal,
 } from "../src/trends.ts";
 
-const raw = await Bun.file(new URL("./live-tiktok-solawave-2026-12-11.json", import.meta.url)).json();
+const raw = await Bun.file(new URL("./live-tiktok-solawave.json", import.meta.url)).json();
 const videos = raw.output.videos as Record<string, unknown>[];
 const signals: TrendSignal[] = videos
   .map((v) => ({

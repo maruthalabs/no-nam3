@@ -1,4 +1,4 @@
-// BrandPulse agent definition for Keiki (cloud-served).
+// no nam3 agent definition for Keiki (cloud-served).
 // Run `bun run src/agent.ts` to sync. Needs KEIKI_API_KEY and MONID_API_KEY
 // in the environment. The Monid key syncs as a platform secret and is read
 // back through ctx.secrets at runtime; it never enters model context.
@@ -13,13 +13,17 @@ import { create, defineAlert, defineTool, type ToolContext } from "@onkeiki/agen
 import { Effect, Schema } from "effect";
 import { collectSignals } from "./monid.ts";
 import {
+  compareLine,
   formatDigest,
   formatMentionAlert,
+  formatWeeklyRecap,
   isFreshEnough,
   isSpike,
   newMentions,
   normalizeKeywords,
+  snapshotOf,
   toMentions,
+  type HistoryEntry,
   type Mention,
 } from "./trends.ts";
 
@@ -71,11 +75,31 @@ const mentionDigest = defineTool({
           mentions: mentions.slice(0, 3).map(mentionView),
         }),
       );
+      const history = ((await Effect.runPromise(ctx.userState.get("history"))) as HistoryEntry[] | null) ?? [];
+      const today = new Date().toISOString().slice(0, 10);
+      const entry: HistoryEntry = {
+        date: today,
+        brand: input.brand,
+        count: mentions.length,
+        negative: mentions.filter((m) => m.sentiment === "negative").length,
+        positive: mentions.filter((m) => m.sentiment === "positive").length,
+        topUrl: mentions[0]?.url ?? "",
+        topVelocity: mentions[0]?.velocity ?? 0,
+      };
+      await Effect.runPromise(
+        ctx.userState.set("history", [...history.filter((e) => !(e.date === today && e.brand === input.brand)), entry].slice(-30)),
+      );
+      const bubbles = formatDigest(input.brand, mentions, mentions, {
+        failures,
+        greeting: "here is the current read",
+      });
+      const competitor = (await Effect.runPromise(ctx.userState.get("competitor"))) as { brand: string } | null;
+      if (competitor?.brand && competitor.brand !== input.brand) {
+        const theirs = await fetchMentions(competitor.brand, [], monidKey);
+        bubbles[bubbles.length - 1] += `\n${compareLine(snapshotOf(input.brand, mentions), snapshotOf(competitor.brand, theirs.mentions))}`;
+      }
       return {
-        bubbles: formatDigest(input.brand, mentions, mentions, {
-          failures,
-          greeting: "here is the current read",
-        }),
+        bubbles,
         failures,
         mentions: mentions.slice(0, 5).map(mentionView),
       };
@@ -188,6 +212,36 @@ const trackBrand = defineTool({
     }),
 });
 
+const trackCompetitor = defineTool({
+  name: "track_competitor",
+  description:
+    "Set the competitor brand compared in every digest. Use when the seller names a rival to watch.",
+  input: Schema.Struct({
+    brand: Schema.String.pipe(Schema.annotate({ description: "competitor brand name or keyword" })),
+  }),
+  execute: (input, ctx) =>
+    Effect.promise(async () => {
+      await Effect.runPromise(
+        ctx.userState.set("competitor", { brand: input.brand, at: new Date().toISOString() }),
+      );
+      return { competitor: input.brand };
+    }),
+});
+
+const weeklyRecap = defineTool({
+  name: "weekly_recap",
+  description:
+    "Summarize the last days of digests for a brand: total mentions, sentiment balance, trend, and the strongest mention. Use when the seller asks how the week went.",
+  input: Schema.Struct({
+    brand: Schema.String.pipe(Schema.annotate({ description: "brand name or keyword" })),
+  }),
+  execute: (input, ctx) =>
+    Effect.promise(async () => {
+      const history = ((await Effect.runPromise(ctx.userState.get("history"))) as HistoryEntry[] | null) ?? [];
+      return { bubbles: formatWeeklyRecap(input.brand, history) };
+    }),
+});
+
 const setAlerts = defineTool({
   name: "set_alerts",
   description:
@@ -282,7 +336,31 @@ const pulse = defineAlert({
         await Effect.runPromise(
           ctx.state.set("seenUrls", [...seen, ...shown.map((m) => m.url)].slice(-500)),
         );
+        const history = ((await Effect.runPromise(ctx.state.get("history"))) as HistoryEntry[] | null) ?? [];
+        const today = ctx.now.toISOString().slice(0, 10);
+        await Effect.runPromise(
+          ctx.state.set(
+            "history",
+            [
+              ...history.filter((e) => !(e.date === today && e.brand === brand)),
+              {
+                date: today,
+                brand,
+                count: mentions.length,
+                negative: mentions.filter((m) => m.sentiment === "negative").length,
+                positive: mentions.filter((m) => m.sentiment === "positive").length,
+                topUrl: mentions[0]?.url ?? "",
+                topVelocity: mentions[0]?.velocity ?? 0,
+              },
+            ].slice(-30),
+          ),
+        );
         const bubbles = formatDigest(brand, mentions, fresh, { failures, greeting: "morning" });
+        const competitor = typeof prefs.competitor === "string" ? prefs.competitor : "";
+        if (competitor && competitor !== brand) {
+          const theirs = await fetchMentions(competitor, [], monidKey);
+          bubbles[bubbles.length - 1] += `\n${compareLine(snapshotOf(brand, mentions), snapshotOf(competitor, theirs.mentions))}`;
+        }
         const [first, ...rest] = bubbles;
         const media = mediaFor(shown[0]?.thumbnailUrl);
         return {
@@ -310,15 +388,15 @@ const pulse = defineAlert({
 
 const kit = create({
   apiKey: process.env.KEIKI_API_KEY!,
-  name: "BrandPulse",
-  secrets: { MONID_API_KEY: process.env.MONID_API_KEY ?? "" },
+  name: "no nam3",
+  secrets: process.env.MONID_API_KEY ? { MONID_API_KEY: process.env.MONID_API_KEY } : {},
   agent: {
     model: "google/gemini-3.5-flash",
     maxSteps: 6,
     historyLimit: 40,
     systemPrompt: () =>
       [
-        "You are BrandPulse, a brand-mention watchdog for sellers and small brands who text you on iMessage.",
+        "You are no nam3, a brand-mention watchdog for sellers and small brands who text you on iMessage.",
         "You replace a paid brand-monitoring subscription. Your job is to catch spreading mentions early and hand the seller a ready response, not to chat.",
         "The brand_pulse alert already texts the seller first: a 7am local digest, plus immediate spike alerts. When you send a digest yourself, send each bubble returned by mention_digest as its own message, exactly as returned. Never add markdown, tables, or emoji walls.",
         "For any short reply (A, E, I, a digit, stop), call resolve_reply first. If it returns needsRefresh, call mention_digest once without sending its bubbles, then resolve again and continue with the resolved action.",
@@ -329,7 +407,7 @@ const kit = create({
         "When the seller asks to check a brand, call check_brand and report the count, sentiment split, and strongest link in two short messages.",
         "Sentiment is a read, never a certainty: say 'reads negative', never 'is negative'. If a tool reports a data failure, repeat its plain outage wording. Never invent a mention, a score, or a link.",
       ].join("\n"),
-    tools: [mentionDigest, resolveReply, draftContext, trackBrand, setAlerts, checkBrand],
+    tools: [mentionDigest, resolveReply, draftContext, trackBrand, trackCompetitor, weeklyRecap, setAlerts, checkBrand],
     alerts: [pulse],
     guards: true,
     promptGuard: true,
@@ -337,4 +415,4 @@ const kit = create({
 });
 
 await kit.sync();
-console.log("BrandPulse synced to Keiki.");
+console.log("no nam3 synced to Keiki.");

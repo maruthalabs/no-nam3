@@ -1,7 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
+  compareLine,
   formatDigest,
   formatMentionAlert,
+  formatWeeklyRecap,
   isFreshEnough,
   isSpike,
   momentumLabel,
@@ -9,7 +11,9 @@ import {
   normalizeKeywords,
   scoreSignal,
   sentimentOf,
+  snapshotOf,
   toMentions,
+  type HistoryEntry,
   type TrendSignal,
 } from "../src/trends.ts";
 
@@ -134,6 +138,47 @@ describe("formatDigest", () => {
   });
   test("no mentions at all reads plainly", () => {
     expect(formatDigest("solawave", [], [])[0]).toContain("no solawave mentions");
+  });
+});
+
+describe("competitor comparison", () => {
+  test("compare line reads volume and complaints plainly", () => {
+    const yours = snapshotOf("solawave", toMentions([sig({}), sig({ url: "https://www.tiktok.com/@b/video/2" })]));
+    const theirs = snapshotOf(
+      "glowco",
+      toMentions([sig({ text: "glowco broke, terrible refund", url: "https://www.tiktok.com/@c/video/3" })]),
+    );
+    const line = compareLine(yours, theirs);
+    expect(line).toContain("vs glowco: 1 mentions (1 negative)");
+    expect(line).toContain("you are ahead on mention volume");
+    expect(line).toContain("they carry more complaints");
+  });
+});
+
+describe("formatWeeklyRecap", () => {
+  const entry = (over: Partial<HistoryEntry>): HistoryEntry => ({
+    date: "d1",
+    brand: "solawave",
+    count: 3,
+    negative: 1,
+    positive: 1,
+    topUrl: "https://www.tiktok.com/@a/video/1",
+    topVelocity: 500,
+    ...over,
+  });
+  test("recap totals the stretch and names the trend", () => {
+    const bubbles = formatWeeklyRecap("solawave", [
+      entry({ date: "d1", count: 2 }),
+      entry({ date: "d2", count: 2 }),
+      entry({ date: "d3", count: 5, topVelocity: 900 }),
+      entry({ date: "d4", count: 6 }),
+    ]);
+    expect(bubbles[0]).toContain("15 mentions");
+    expect(bubbles[0]).toContain("holding or rising");
+    expect(bubbles.length).toBeLessThanOrEqual(3);
+  });
+  test("recap with no history says so plainly", () => {
+    expect(formatWeeklyRecap("solawave", [])[0]).toContain("no recap yet");
   });
 });
 

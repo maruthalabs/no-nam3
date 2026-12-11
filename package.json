@@ -3,8 +3,8 @@
     "@onkeiki/agents": "latest",
     "effect": "latest"
   },
-  "description": "BrandPulse: an iMessage agent that kills the brand-monitoring subscription. Built on Keiki + Monid.",
-  "name": "brandpulse",
+  "description": "no nam3: an iMessage agent that kills the brand-monitoring subscription. Built on Keiki + Monid.",
+  "name": "no-nam3",
   "private": true,
   "scripts": {
     "brief": "bun run src/proactive.ts",
