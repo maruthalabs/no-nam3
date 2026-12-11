@@ -367,10 +367,12 @@ describe("brief room line", () => {
     const mentions = toMentions([
       {
         source: "tiktok",
+        topic: "samsung",
         url: "https://www.tiktok.com/@x/video/1",
         text: "samsung update broke my battery",
         likes: 5000,
         comments: 40,
+        views: 90000,
         ageHours: 2,
       },
     ]);

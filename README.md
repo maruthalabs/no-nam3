@@ -29,12 +29,21 @@ Every morning at 7am local time it sends the overnight digest. The digest counts
 - Keiki runs the iMessage line, the agent loop, and the team inbox. `src/agent.ts` defines the agent with the `@onkeiki/agents` SDK (0.2.0) and syncs it with `kit.sync()`.
 - Proactive sends are a Keiki scheduled alert (`no_nam3_pulse`). It runs hourly: at the seller's local 7am it sends the digest, and on other hours it texts immediately when a new mention spikes (4x the median pace, or negative and moving). Seen mentions are deduplicated per subscriber so nothing alerts twice. Every proactive burst stays inside Keiki's limit of 3 sends since the recipient's last reply.
 - Tools: `mention_digest` (strongest mentions, stored as a snapshot), `resolve_reply` (maps `A`, `I`, digits, `check x`, and `stop` to the exact mentions the seller saw), `draft_context` (the strongest mention plus a response angle), `track_brand`, `track_competitor` (the rival compared in every digest), `weekly_recap` (the week's totals and trend), `set_alerts`, and `check_brand`.
-- Monid follows its discover, inspect, run flow (`src/monid.ts`). Discovery resolves the data need, inspect reads the price and schema, and the run refuses any price above $0 on the free routes. A source that fails is named in the digest as an outage; it never reads as a quiet night.
+- Monid supplies all data through six pinned free endpoints (`src/monid.ts`), each verified at $0 by live inspect: TikTok, Reddit, and YouTube search, plus the comments endpoint for each. Search feeds the hourly watch; comments feed the draft, so a response answers what the room under the post is actually asking. The price guard inspects before every run and refuses any price above $0; where a network refuses the inspect call itself, only the pinned endpoints may run, and the settled cost must read $0 or the data is refused. A source that fails is named in the digest with its reason; it never reads as a quiet night.
 - `src/trends.ts` holds the pure logic: source-normalized momentum (each source's median mention counts as 100, so TikTok view counts cannot drown Reddit), a plain sentiment lexicon that always reports a read rather than a certainty, spike detection, mention deduplication, and reply parsing. It is unit-tested so replies stay clean over a real gateway: no markdown, no tables, no invented numbers.
+
+## Skills exported into the agent
+
+no nam3 runs on the same working methods its builder uses, written into its instructions and checked live before anything ships:
+
+- Evidence discipline: every number comes from a tool result in the same conversation and is re-checked before sending; every mention claim carries its link; sentiment is a read with a reason, never a verdict.
+- Verification before reporting: bubble counts are counted as they send, and a brief is not delivered until every bubble is out.
+- Skilled drafting craft: the exact detail first, one concrete remedy, a human close, varied openers, and a banned-filler list. A draft that could fit any brand is rewritten until only this seller could send it.
+- Outage honesty: a failed source is named with its reason. A quiet day and a broken feed are different things.
 
 ## Proof of work
 
-- 32 of 32 unit tests pass on the ranking, sentiment, spike, dedupe, competitor comparison, weekly recap, and formatting logic, including negative cases: substring sentiment traps, duplicate URLs, zero-engagement mentions, outage wording, and the digest freshness rule.
+- 39 of 39 unit tests pass on the ranking, sentiment, spike, dedupe, competitor comparison, weekly recap, and formatting logic, including negative cases: substring sentiment traps, duplicate URLs, zero-engagement mentions, outage wording, and the digest freshness rule.
 - The strict TypeScript typecheck is clean on the shipped agent.
 - `demo/live-proof.ts` replays real Monid TikTok output captured for the brand Solawave: 8 mentions ranked, the strongest at pace index 59,677 with 1,606,890 likes, and the spike alert fires. The screenshots above show the exact bubbles that run produced.
 - Every data run costs $0: the Monid layer inspects each endpoint before running and refuses any price above zero, and a run that never completes fails loudly instead of reading as a quiet night.

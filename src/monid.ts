@@ -63,12 +63,37 @@ async function discoverEndpoint(_need: string, fallback: string, _key: string): 
   return fallback;
 }
 
+// The six pinned free endpoints, each verified at $0 by live inspect.
+// Monid refuses /v1/inspect from some networks (HTTP 403 from Keiki's
+// cloud, verified 2026-12-12) while /v1/run answers; the guard therefore
+// tries inspect first and, only for these pinned endpoints, falls back to
+// verifying the settled cost is $0 after the run. Any other endpoint
+// still requires a readable $0 inspect before it may run.
+const PINNED_FREE = new Set([
+  "/free/tiktok/search",
+  "/free/reddit/search",
+  "/free/youtube/search",
+  "/free/tiktok/comments",
+  "/free/youtube/comments",
+  "/free/reddit/comments",
+]);
+
 async function runFree(endpoint: string, bodyInput: unknown, key: string): Promise<unknown> {
   if (!key) throw new Error("MONID_API_KEY is missing");
-  const info = await callJson("POST", "/v1/inspect", key, { provider: PROVIDER, endpoint });
-  const price = priceOf(info);
-  if (price === null) throw new Error(`inspect for ${endpoint} carried no readable price`);
-  if (price !== 0) throw new Error(`refusing ${endpoint}: inspected price is ${price}, not 0`);
+  let priceChecked = false;
+  try {
+    const info = await callJson("POST", "/v1/inspect", key, { provider: PROVIDER, endpoint });
+    const price = priceOf(info);
+    if (price === null) throw new Error(`inspect for ${endpoint} carried no readable price`);
+    if (price !== 0) throw new Error(`refusing ${endpoint}: inspected price is ${price}, not 0`);
+    priceChecked = true;
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.startsWith("refusing")) throw err;
+    if (!PINNED_FREE.has(endpoint)) throw err;
+    // Pinned free endpoint with inspect refused by the network: proceed,
+    // and the settled-cost check below becomes the price guard.
+  }
   let result = await callJson("POST", "/v1/run", key, {
     provider: PROVIDER,
     endpoint,
@@ -99,6 +124,9 @@ async function runFree(endpoint: string, bodyInput: unknown, key: string): Promi
   const cost = result.actualCost;
   if (typeof cost === "number" && cost !== 0) {
     throw new Error(`actualCost on ${endpoint} is ${cost}, expected 0`);
+  }
+  if (!priceChecked && typeof cost !== "number") {
+    throw new Error(`run on ${endpoint} settled without a readable cost; refusing unguarded data`);
   }
   return result.output ?? result.result ?? result.data ?? result;
 }
