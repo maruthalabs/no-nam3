@@ -27,13 +27,20 @@ import {
   type Mention,
 } from "./trends.ts";
 
+// The Monid key may sit under either secret name. A missing key must read as
+// a named outage in the reply, never as an internal error.
 async function monidKeyFrom(ctx: ToolContext): Promise<string> {
-  const key = await Effect.runPromise(ctx.secrets.get("MONID_API_KEY"));
-  if (!key) throw new Error("MONID_API_KEY secret is not configured");
-  return key;
+  for (const name of ["MONID_API_KEY", "nonam3_api_key"]) {
+    const key = await Effect.runPromise(ctx.secrets.get(name));
+    if (key) return key;
+  }
+  return "";
 }
 
 async function fetchMentions(brand: string, variants: string[], monidKey: string) {
+  if (!monidKey) {
+    return { mentions: [] as Mention[], failures: ["monid api key is not configured"] };
+  }
   const keywords = normalizeKeywords([brand, ...variants]);
   const { signals, failures } = await collectSignals(keywords, monidKey);
   const mentions = toMentions(signals.filter((s) => isFreshEnough(s, 7)));
@@ -312,7 +319,7 @@ const pulse = defineAlert({
       const variants = Array.isArray(prefs.variants)
         ? prefs.variants.filter((k): k is string => typeof k === "string")
         : [];
-      const monidKey = ctx.secrets.MONID_API_KEY ?? "";
+      const monidKey = ctx.secrets.MONID_API_KEY ?? ctx.secrets.nonam3_api_key ?? "";
       if (!monidKey) return null;
 
       // Quota discipline: the brand keyword every hour, plus one rotating
