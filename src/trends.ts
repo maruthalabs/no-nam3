@@ -189,6 +189,7 @@ export function formatBrandBrief(
   mentions: Mention[],
   competitorLine: string | null,
   failures: string[] = [],
+  roomLine: string | null = null,
 ): string[] {
   if (mentions.length === 0) {
     const outage = failures.length > 0 ? ` ${failures.join(" and ")} is having trouble right now, so this may be incomplete.` : "";
@@ -210,6 +211,7 @@ export function formatBrandBrief(
       : pos >= neg && pos > 0
         ? "my honest read: the mood leans warm. a grateful reply to the strongest mention would deepen that goodwill. reply A and i will draft it for you."
         : "my honest read: things look steady. i will keep watching hourly and only text you when something truly moves.";
+  if (roomLine) bubbles.push(roomLine);
   bubbles.push(competitorLine ? `${competitorLine}\n${advice}` : advice);
   if (failures.length > 0) {
     bubbles[bubbles.length - 1] += `\na small note: ${failures.join(", ")} is having trouble right now, so this reads the other sources only.`;

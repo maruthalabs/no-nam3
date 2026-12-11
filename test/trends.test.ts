@@ -361,3 +361,20 @@ describe("comments grounding (Monid free comments endpoints)", () => {
     expect(line).toContain("@doughboyowns");
   });
 });
+
+describe("brief room line", () => {
+  test("the full picture carries the room line as its own bubble", () => {
+    const mentions = toMentions([
+      {
+        source: "tiktok",
+        url: "https://www.tiktok.com/@x/video/1",
+        text: "samsung update broke my battery",
+        likes: 5000,
+        comments: 40,
+        ageHours: 2,
+      },
+    ]);
+    const bubbles = formatBrandBrief("samsung", mentions, null, [], "under that post, the comments lean critical.");
+    expect(bubbles.some((b) => b.includes("comments lean critical"))).toBe(true);
+  });
+});

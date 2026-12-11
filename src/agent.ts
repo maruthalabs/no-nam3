@@ -351,7 +351,16 @@ export const brandBrief = defineTool({
         const theirs = await fetchMentions(rival.brand, [], monidKey);
         competitor = compareLine(snapshotOf(input.brand, mentions), snapshotOf(rival.brand, theirs.mentions));
       }
-      const bubbles = formatBrandBrief(input.brand, mentions, competitor, failures);
+      let roomLine: string | null = null;
+      if (mentions.length > 0) {
+        try {
+          const comments = await fetchComments(mentions[0].source, mentions[0].url, monidKey);
+          roomLine = formatCommentLine(comments);
+        } catch {
+          roomLine = null;
+        }
+      }
+      const bubbles = formatBrandBrief(input.brand, mentions, competitor, failures, roomLine);
       return {
         bubbles,
         bubbleCount: bubbles.length,
