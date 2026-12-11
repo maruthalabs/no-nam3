@@ -34,7 +34,7 @@ Every morning at 7am local time it sends the overnight digest. The digest counts
 
 ## Proof of work
 
-- 30 of 30 unit tests pass on the ranking, sentiment, spike, dedupe, competitor comparison, weekly recap, and formatting logic, including negative cases: substring sentiment traps, duplicate URLs, zero-engagement mentions, outage wording, and the digest freshness rule.
+- 32 of 32 unit tests pass on the ranking, sentiment, spike, dedupe, competitor comparison, weekly recap, and formatting logic, including negative cases: substring sentiment traps, duplicate URLs, zero-engagement mentions, outage wording, and the digest freshness rule.
 - The strict TypeScript typecheck is clean on the shipped agent.
 - `demo/live-proof.ts` replays real Monid TikTok output captured for the brand Solawave: 8 mentions ranked, the strongest at pace index 59,677 with 1,606,890 likes, and the spike alert fires. The screenshots above show the exact bubbles that run produced.
 - Every data run costs $0: the Monid layer inspects each endpoint before running and refuses any price above zero, and a run that never completes fails loudly instead of reading as a quiet night.

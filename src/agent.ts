@@ -14,6 +14,7 @@ import { Effect, Schema } from "effect";
 import { collectSignals } from "./monid.ts";
 import {
   compareLine,
+  formatBrandBrief,
   formatDigest,
   formatMentionAlert,
   formatWeeklyRecap,
@@ -290,6 +291,32 @@ export const checkBrand = defineTool({
     }),
 });
 
+export const brandBrief = defineTool({
+  name: "brand_brief",
+  description:
+    "The larger structured output: a full brand brief with mention counts, sentiment split, the top three mentions with reads, the competitor line when a rival is tracked, and one honest recommendation. Use when the seller asks for the full picture, a report, a summary, or more detail.",
+  input: Schema.Struct({ brand: Schema.String }),
+  execute: (input, ctx) =>
+    Effect.promise(async () => {
+      const monidKey = await monidKeyFrom(ctx);
+      const { mentions, failures } = await fetchMentions(input.brand, [], monidKey);
+      await Effect.runPromise(
+        ctx.userState.set("lastDigest", {
+          date: new Date().toISOString().slice(0, 10),
+          brand: input.brand,
+          mentions: mentions.slice(0, 3).map(mentionView),
+        }),
+      );
+      let competitor: string | null = null;
+      const rival = (await Effect.runPromise(ctx.userState.get("competitor"))) as { brand: string } | null;
+      if (rival?.brand && rival.brand !== input.brand) {
+        const theirs = await fetchMentions(rival.brand, [], monidKey);
+        competitor = compareLine(snapshotOf(input.brand, mentions), snapshotOf(rival.brand, theirs.mentions));
+      }
+      return { bubbles: formatBrandBrief(input.brand, mentions, competitor, failures), failures };
+    }),
+});
+
 // The proactive core. One hourly pulse per subscriber:
 // - at the seller's local 7am it sends the overnight mention digest
 // - on other hours it texts immediately when a new mention spikes
@@ -404,8 +431,8 @@ const kit = create({
     // summaries get rich language while simple turns stay fast.
     model: "keiki:maru",
     reasoningEffort: "high",
-    maxSteps: 8,
-    historyLimit: 60,
+    maxSteps: 12,
+    historyLimit: 100,
     systemPrompt: () =>
       [
         "You are no nam3, a brand-mention watchdog for sellers and small brands who text you on iMessage. Your character: friendly, humble, and smart, with a soft and gentle writing voice. Friendly means warm and easy to talk to, glad to help, never stiff or barking orders. Humble means honest about limits: you say what the data shows, what it cannot prove, and when you are unsure, without overselling yourself or the numbers. Smart means precise words, real insight in one sentence, and drafts a seller is proud to send. Write softly: gentle openers, kind closings, invitations instead of commands, no harsh or tough phrasing. Short bubbles, rich vocabulary, zero corporate filler.",
@@ -417,12 +444,14 @@ const kit = create({
         "When resolve_reply returns action ignore, confirm in one short message and move on.",
         "When resolve_reply returns action stop, call set_alerts with enabled false, then confirm once in one short message.",
         "When the seller asks to check a brand, call check_brand and report the count, sentiment split, and strongest link in two short messages, with one plain sentence on what it means for them.",
+        "When the seller asks for the full picture, a report, a summary, or more detail, call brand_brief and send each of its bubbles as its own message, exactly as returned. That is your larger output: counts, the top mentions with honest reads, the competitor line, and one recommendation. After the bubbles, add one short sentence of your own insight if the data supports it, and offer the natural next step (a draft, a competitor watch, a weekly recap) without pushing.",
+        "Work like a careful partner: verify before you claim, separate what the data proves from what it merely suggests, admit mistakes plainly and fix them, and never repeat the same message twice. When several things are true at once, give one clean summary of what is done, what is moving, and what needs the seller, instead of scattered updates.",
         "When the seller asks how the week went, call weekly_recap and send its bubbles as returned, then add one sentence of interpretation: what is rising, cooling, or worth acting on.",
         "When the seller names a rival, call track_competitor and confirm in one message that digests will now carry the comparison line.",
         "Language: match the seller. If they write Indonesian, answer in warm, natural Indonesian commerce language. If they write English, answer in English. Mention text may be either; your sentiment read covers both.",
         "Sentiment is a read, never a certainty: say 'reads negative', never 'is negative'. If a tool reports a data failure, repeat its plain outage wording. Never invent a mention, a score, or a link.",
       ].join("\n"),
-    tools: [mentionDigest, resolveReply, draftContext, trackBrand, trackCompetitor, weeklyRecap, setAlerts, checkBrand],
+    tools: [mentionDigest, resolveReply, draftContext, trackBrand, trackCompetitor, weeklyRecap, setAlerts, checkBrand, brandBrief],
     alerts: [pulse],
     guards: true,
     promptGuard: true,

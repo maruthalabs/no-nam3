@@ -182,6 +182,41 @@ export function formatMentionAlert(brand: string, m: Mention, failures: string[]
   ];
 }
 
+// --- Brand brief: the larger, structured output ---
+
+export function formatBrandBrief(
+  brand: string,
+  mentions: Mention[],
+  competitorLine: string | null,
+  failures: string[] = [],
+): string[] {
+  if (mentions.length === 0) {
+    const outage = failures.length > 0 ? ` ${failures.join(" and ")} is having trouble right now, so this may be incomplete.` : "";
+    return [`here is the full picture for ${brand}: no mentions found in this check.${outage} i will keep watching hourly and text you the moment something starts moving.`];
+  }
+  const pos = mentions.filter((m) => m.sentiment === "positive").length;
+  const neg = mentions.filter((m) => m.sentiment === "negative").length;
+  const mixed = mentions.filter((m) => m.sentiment === "mixed").length;
+  const spiking = mentions.filter(isSpike).length;
+  const bubbles: string[] = [
+    `here is the full picture for ${brand}. ${mentions.length} mentions in this check: ${pos} read positive, ${neg} read negative, ${mixed} read mixed. ${spiking === 0 ? "nothing is spiking right now, which is a calm and good sign." : `${spiking} ${spiking === 1 ? "is" : "are"} moving fast enough to deserve your eyes.`}`,
+  ];
+  mentions.slice(0, 3).forEach((m, i) => {
+    bubbles.push(`${i + 1}. ${momentumLabel(m.velocity)}, reads ${m.sentiment}, ${m.likes.toLocaleString("en-US")} likes. "${m.text.slice(0, 90)}"\n${m.url}`);
+  });
+  const advice =
+    neg > 0 && mentions[0].sentiment === "negative"
+      ? "my honest read: the strongest mention reads negative, so a kind, concrete reply from you today would land well. reply A and i will draft it for you."
+      : pos >= neg && pos > 0
+        ? "my honest read: the mood leans warm. a grateful reply to the strongest mention would deepen that goodwill. reply A and i will draft it for you."
+        : "my honest read: things look steady. i will keep watching hourly and only text you when something truly moves.";
+  bubbles.push(competitorLine ? `${competitorLine}\n${advice}` : advice);
+  if (failures.length > 0) {
+    bubbles[bubbles.length - 1] += `\na small note: ${failures.join(", ")} is having trouble right now, so this reads the other source only.`;
+  }
+  return bubbles;
+}
+
 // --- Competitor comparison ---
 
 export interface BrandSnapshot {

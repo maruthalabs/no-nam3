@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   compareLine,
+  formatBrandBrief,
   formatDigest,
   formatMentionAlert,
   formatWeeklyRecap,
@@ -154,6 +155,25 @@ describe("rich vocabulary", () => {
   });
   test("rich english complaint reads negative", () => {
     expect(sentimentOf("overpriced junk, defective, money back please")).toBe("negative");
+  });
+});
+
+describe("formatBrandBrief", () => {
+  test("brief covers counts, top mentions, and advice", () => {
+    const mentions = toMentions([
+      sig({ url: "https://t/1", text: "love it, amazing", likes: 900, comments: 10, ageHours: 2 }),
+      sig({ url: "https://t/2", text: "terrible, broke", likes: 500, comments: 5, ageHours: 3 }),
+    ]);
+    const bubbles = formatBrandBrief("samsung", mentions, "apple check: 3 mentions, 0 read negative.", []);
+    expect(bubbles.length).toBeGreaterThanOrEqual(4);
+    expect(bubbles[0]).toContain("full picture for samsung");
+    expect(bubbles.join("\n")).toContain("my honest read");
+    expect(bubbles.join("\n")).toContain("apple check");
+  });
+  test("empty brief stays honest and calm", () => {
+    const bubbles = formatBrandBrief("samsung", [], null, ["reddit"]);
+    expect(bubbles[0]).toContain("no mentions found");
+    expect(bubbles[0]).toContain("having trouble");
   });
 });
 

@@ -18,7 +18,7 @@ How it works: Keiki runs the iMessage line and the agent. Every hour it checks T
 
 ## Post 3 (reply: proof; attach docs/thread-card-proof.png)
 
-Proof, not promises: on real Monid TikTok data for Solawave, no nam3 ranked 8 live mentions and flagged the strongest at pace index 59,677 with 1,606,890 likes. The screenshots in the repo show the exact bubbles that run produced. 30 unit tests, strict typecheck clean, every data run refuses any price above $0.
+Proof, not promises: on real Monid TikTok data for Solawave, no nam3 ranked 8 live mentions and flagged the strongest at pace index 59,677 with 1,606,890 likes. The screenshots in the repo show the exact bubbles that run produced. 32 unit tests, strict typecheck clean, every data run refuses any price above $0.
 
 ## Post 4 (reply: extras + close; attach docs/thread-card-kill.png)
 
