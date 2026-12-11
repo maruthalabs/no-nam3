@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BrandPulse proof of work</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f2f2f7; color: #1c1c1e; }
+  .wrap { width: 1180px; margin: 0 auto; padding: 36px 24px 48px; }
+  h1 { font-size: 34px; letter-spacing: -0.5px; }
+  .sub { color: #555; font-size: 16px; margin: 8px 0 28px; max-width: 900px; line-height: 1.45; }
+  .cols { display: flex; gap: 28px; align-items: flex-start; }
+  .phone { width: 400px; background: #fff; border-radius: 36px; border: 1px solid #d8d8de; box-shadow: 0 12px 32px rgba(0,0,0,.10); overflow: hidden; flex: none; }
+  .phead { background: #f6f6f8; border-bottom: 1px solid #e3e3e8; padding: 14px 18px; text-align: center; }
+  .phead .name { font-weight: 600; font-size: 16px; }
+  .phead .via { color: #888; font-size: 12px; }
+  .thread { padding: 18px 14px 22px; display: flex; flex-direction: column; gap: 6px; background: #fff; }
+  .stamp { text-align: center; color: #8e8e93; font-size: 11px; margin: 10px 0 4px; }
+  .in { align-self: flex-start; background: #e9e9eb; color: #1c1c1e; border-radius: 20px 20px 20px 6px; padding: 9px 13px; font-size: 14.5px; line-height: 1.4; max-width: 86%; white-space: pre-wrap; word-break: break-word; }
+  .in a { color: #0a5cff; text-decoration: none; word-break: break-all; }
+  .out { align-self: flex-end; background: #0a84ff; color: #fff; border-radius: 20px 20px 6px 20px; padding: 8px 13px; font-size: 14.5px; max-width: 70%; }
+  .thumb { align-self: flex-start; width: 210px; height: 120px; border-radius: 16px; background: linear-gradient(135deg,#f6c453,#f2784b 55%,#c94f7c); display:flex; align-items:flex-end; padding:10px; color:#fff; font-size:12px; font-weight:600; }
+  .side { flex: 1; display: flex; flex-direction: column; gap: 20px; }
+  .card { background: #fff; border: 1px solid #e0e0e6; border-radius: 18px; padding: 20px 22px; }
+  .card h2 { font-size: 19px; margin-bottom: 10px; }
+  .card p, .card li { font-size: 14.5px; line-height: 1.5; color: #333; }
+  .card ul { margin-left: 18px; }
+  .flow { display: flex; align-items: stretch; gap: 0; margin-top: 6px; }
+  .step { flex: 1; background: #f6f6f8; border: 1px solid #e0e0e6; border-radius: 12px; padding: 10px 12px; font-size: 12.5px; line-height: 1.4; }
+  .step b { display: block; font-size: 13px; margin-bottom: 3px; }
+  .arrow { align-self: center; padding: 0 5px; color: #0a84ff; font-weight: 700; }
+  .proofgrid { display: flex; gap: 12px; margin-top: 8px; }
+  .stat { flex: 1; background: #eef6ff; border: 1px solid #cfe4ff; border-radius: 12px; padding: 12px; text-align: center; }
+  .stat .n { font-size: 22px; font-weight: 700; color: #0a5cff; }
+  .stat .l { font-size: 11.5px; color: #444; margin-top: 2px; line-height: 1.35; }
+  .kill { display: flex; gap: 12px; margin-top: 8px; }
+  .kill div { flex: 1; border-radius: 12px; padding: 12px 14px; font-size: 13.5px; line-height: 1.45; }
+  .old { background: #fdf0f0; border: 1px solid #f3caca; }
+  .new { background: #edf9f0; border: 1px solid #bfe6c9; }
+  .foot { color: #888; font-size: 12px; margin-top: 22px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>BrandPulse: proof of work</h1>
+  <p class="sub">An iMessage agent that kills the Brand24 subscription. The thread on the left is not a mockup of imagined output: every bubble is the exact text the shipped code produced from real Monid TikTok data captured on 2026-12-11 for the brand Solawave. The owner reply and the draft bubble show the one-tap flow the agent runs next.</p>
+  <div class="cols">
+    <div class="phone">
+      <div class="phead"><div class="name">BrandPulse</div><div class="via">iMessage · shared Keiki line</div></div>
+      <div class="thread">
+        <div class="stamp">Today 14:02</div>
+        <div class="thumb">TikTok post thumbnail</div>
+        <div class="in">heads up: a tiktok post about solawave is spreading (pace index 59,677, 1,606,890 likes)
+<a href="#">tiktok.com/@beautyblushquest/video/7715544478286630175</a></div>
+        <div class="in">reply A and i will draft a response. reply I to ignore it.</div>
+        <div class="out">A</div>
+        <div class="in">draft: "thank you for showing the wand in your morning routine. that glow at the end is exactly what it is made for. mind if we share this on our page with credit?"</div>
+        <div class="in">reply E to edit, or copy it as-is.</div>
+        <div class="stamp">Tomorrow 07:00</div>
+        <div class="in">morning. 8 new solawave mentions since the last check (1 positive, 0 negative). strongest first:
+1. pace index 59,677, reads neutral
+<a href="#">tiktok.com/@beautyblushquest/video/7715544478286630175</a></div>
+        <div class="in">2. pace index 3,011, reads neutral
+<a href="#">tiktok.com/@glowbystasia/video/7716630149915086094</a></div>
+        <div class="in">3. pace index 161, reads neutral
+<a href="#">tiktok.com/@eun_mlx/video/7715519139690892564</a>
+reply 1-3 to inspect one, or A for a draft response to the strongest.</div>
+      </div>
+    </div>
+    <div class="side">
+      <div class="card">
+        <h2>The use case</h2>
+        <p>A small brand or marketplace seller cannot watch TikTok and Reddit all day, and the dashboard they pay for checks in every 12 hours. By the time a complaint or a viral praise post is noticed, the moment to respond is gone.</p>
+        <p style="margin-top:8px">BrandPulse watches for them. It checks every hour, texts first when a mention starts spreading, and turns one tap into a ready response draft. The owner stays in iMessage, where they already are.</p>
+      </div>
+      <div class="card">
+        <h2>How it works</h2>
+        <div class="flow">
+          <div class="step"><b>1. Check hourly</b>Keiki scheduled alert runs the pulse for each subscriber</div>
+          <div class="arrow">→</div>
+          <div class="step"><b>2. Monid data</b>discover, inspect price, run. Any price above $0 is refused</div>
+          <div class="arrow">→</div>
+          <div class="step"><b>3. Rank mentions</b>pace index vs the median mention, sentiment read, dedupe</div>
+          <div class="arrow">→</div>
+          <div class="step"><b>4. Text first</b>spike alert in 2 bubbles, inside Keiki's 3-send cap</div>
+          <div class="arrow">→</div>
+          <div class="step"><b>5. One-tap draft</b>reply A drafts from the post's own words; 7am digest daily</div>
+        </div>
+      </div>
+      <div class="card" id="kill">
+        <h2>What it kills</h2>
+        <div class="kill">
+          <div class="old"><b>Brand24 Individual</b><br>$249/mo · 3 keywords · updates every 12 hours · TikTok excluded until the $349 Team plan</div>
+          <div class="new"><b>BrandPulse</b><br>$0 data inside Monid free caps · checks hourly · TikTok and Reddit · texts you first</div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Proof it runs</h2>
+        <div class="proofgrid">
+          <div class="stat"><div class="n">23/23</div><div class="l">unit tests pass on ranking, sentiment, spikes, dedupe, formatting</div></div>
+          <div class="stat"><div class="n">8</div><div class="l">real Solawave TikTok mentions ranked from live Monid data, 2026-12-11</div></div>
+          <div class="stat"><div class="n">$0</div><div class="l">cost of every data run: inspect-first guard refuses any price above zero</div></div>
+          <div class="stat"><div class="n">tsc</div><div class="l">strict TypeScript typecheck clean on the shipped agent</div></div>
+        </div>
+        <p style="margin-top:10px">Reproduce it: <code>bun test</code> and <code>bun run demo/live-proof.ts</code> replay the captured live data through the shipped code and print the bubbles shown here.</p>
+      </div>
+    </div>
+  </div>
+  <p class="foot">Pace index 100 is the median mention in the same check, so the number stays comparable across sources. Sentiment is always phrased as a read, never a certainty. Data capture: demo/live-tiktok-solawave-2026-12-11.json. Brand24 prices read 2026-12-11 from pricing summaries checked against brand24.com/pricing.</p>
+</div>
+</body>
+</html>

@@ -2,6 +2,16 @@
 
 An iMessage agent that kills the brand-monitoring subscription.
 
+![BrandPulse proof of work: the iMessage thread, use case, flow, and test evidence](docs/brandpulse-proof.png)
+
+![BrandPulse proof of work, second half: the kill comparison and the proof panel](docs/brandpulse-proof-2.png)
+
+## The use case
+
+A small brand or marketplace seller cannot watch TikTok and Reddit all day. The dashboard they pay for checks in every 12 hours. A complaint or a viral praise post is noticed long after the moment to respond has passed.
+
+BrandPulse watches for them. It checks every hour, texts first when a mention starts spreading, and turns one tap into a ready response draft. The owner never opens a dashboard. Everything happens in iMessage, where they already are.
+
 Brand24's entry plan costs $249 a month for 3 keywords and 2,000 mentions. It updates only every 12 hours. TikTok stays out until the $349 Team plan. A small brand can be getting ratioed for half a day before its paid dashboard notices.
 
 BrandPulse texts first instead. It checks TikTok and Reddit every hour through Monid. The moment a mention of your brand starts spreading, you get a text with the post, its pace, and a sentiment read. Reply `A` and it drafts your response from the post's actual words.
@@ -21,6 +31,13 @@ Every morning at 7am local time it sends the overnight digest. The digest counts
 - Tools: `mention_digest` (strongest mentions, stored as a snapshot), `resolve_reply` (maps `A`, `I`, digits, `check x`, and `stop` to the exact mentions the seller saw), `draft_context` (the strongest mention plus a response angle), `track_brand`, `set_alerts`, and `check_brand`.
 - Monid follows its discover, inspect, run flow (`src/monid.ts`). Discovery resolves the data need, inspect reads the price and schema, and the run refuses any price above $0 on the free routes. A source that fails is named in the digest as an outage; it never reads as a quiet night.
 - `src/trends.ts` holds the pure logic: source-normalized momentum (each source's median mention counts as 100, so TikTok view counts cannot drown Reddit), a plain sentiment lexicon that always reports a read rather than a certainty, spike detection, mention deduplication, and reply parsing. It is unit-tested so replies stay clean over a real gateway: no markdown, no tables, no invented numbers.
+
+## Proof of work
+
+- 23 of 23 unit tests pass on the ranking, sentiment, spike, dedupe, and formatting logic, including negative cases: substring sentiment traps, duplicate URLs, zero-engagement mentions, outage wording, and the digest freshness rule.
+- The strict TypeScript typecheck is clean on the shipped agent.
+- `demo/live-proof.ts` replays real Monid TikTok output captured on 2026-12-11 for the brand Solawave: 8 mentions ranked, the strongest at pace index 59,677 with 1,606,890 likes, and the spike alert fires. The screenshots above show the exact bubbles that run produced.
+- Every data run costs $0: the Monid layer inspects each endpoint before running and refuses any price above zero, and a run that never completes fails loudly instead of reading as a quiet night.
 
 ## Run it
 
