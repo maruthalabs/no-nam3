@@ -10,17 +10,17 @@ no nam3 checks hourly via Monid and texts me first on iMessage when a mention st
 
 Demo below. Repo in the thread. @onkeiki @MonidHQ
 
-## Post 2 (reply: repo + how it works)
+## Post 2 (reply: repo + how it works; attach docs/thread-card-how.png)
 
 Repo: https://github.com/maruthalabs/no-nam3
 
 How it works: Keiki runs the iMessage line and the agent. Every hour it checks TikTok and Reddit through Monid at $0, ranks mentions by pace against the median mention, and texts first on a spike. Reply A and it drafts your response from the post's own words. 7am digest every morning.
 
-## Post 3 (reply: proof)
+## Post 3 (reply: proof; attach docs/thread-card-proof.png)
 
 Proof, not promises: on real Monid TikTok data for Solawave, no nam3 ranked 8 live mentions and flagged the strongest at pace index 59,677 with 1,606,890 likes. The screenshots in the repo show the exact bubbles that run produced. 26 unit tests, strict typecheck clean, every data run refuses any price above $0.
 
-## Post 4 (reply: extras + close)
+## Post 4 (reply: extras + close; attach docs/thread-card-kill.png)
 
 It also watches a competitor and puts one plain comparison line in every digest, and it recaps the week on request. Brand24's entry plan needs $349/mo before TikTok even shows up. no nam3 does it hourly, inside iMessage, for $0 in data costs.
 
