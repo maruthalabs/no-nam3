@@ -1,7 +1,7 @@
 // YouTube ad-kill helpers for no nam3.
-// Verified live 2026-12-12: SponsorBlock skipSegments returns segment arrays
-// (404 means none marked), YouTube oEmbed returns title/author/thumbnail,
-// piped.video and yt.chocolatemoo53.com watch pages return 200.
+// Data routes: SponsorBlock skipSegments (404 means none marked), YouTube
+// oEmbed for title/author/thumbnail, and our own watch page (youtube's
+// official embed with sponsor auto-skip) health-checked at runtime.
 
 export interface SkipSegment {
   category: string;
@@ -28,18 +28,47 @@ const CATEGORY_LABELS: Record<string, string> = {
   filler: "filler",
 };
 
-export function parseVideoId(input: string): string | null {
+export type VideoKind = "video" | "short" | "live";
+
+export function parseVideoRef(input: string): { id: string; kind: VideoKind } | null {
   const text = input.trim();
-  if (/^[A-Za-z0-9_-]{11}$/.test(text)) return text;
+  if (/^[A-Za-z0-9_-]{11}$/.test(text)) return { id: text, kind: "video" };
+  const short = text.match(/youtube\.com\/shorts\/([A-Za-z0-9_-]{11})/i);
+  if (short) return { id: short[1], kind: "short" };
+  const live = text.match(/youtube\.com\/live\/([A-Za-z0-9_-]{11})/i);
+  if (live) return { id: live[1], kind: "live" };
   const patterns = [
-    /(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|live\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/,
-    /(?:piped\.video|invidious[^/]*|yt\.chocolatemoo53\.com)\/watch\?[^#]*v=([A-Za-z0-9_-]{11})/,
+    /(?:youtube(?:-nocookie)?\.com\/(?:watch\?[^#]*v=|embed\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i,
+    /(?:piped\.video|invidious[^/]*|yt\.chocolatemoo53\.com|marutha\.is-a\.dev)\/watch\?[^#]*v=([A-Za-z0-9_-]{11})/i,
   ];
   for (const pattern of patterns) {
     const match = text.match(pattern);
-    if (match) return match[1];
+    if (match) return { id: match[1], kind: "video" };
   }
   return null;
+}
+
+export function parseVideoId(input: string): string | null {
+  return parseVideoRef(input)?.id ?? null;
+}
+
+// fetch with a hard timeout so a slow door never stalls a turn.
+export async function fetchT(url: string, init: RequestInit = {}, timeoutMs = 6000): Promise<Response> {
+  return fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+}
+
+// one normalizer for comment text from every route: strip markup, decode
+// entities, collapse whitespace, neutralize inner quotes, honest truncation.
+export function normalizeComment(raw: string): string {
+  const decoded = raw
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, "'").replace(/&#39;/g, "'").replace(/&nbsp;/g, " ");
+  const flat = decoded.replace(/"/g, "'").replace(/\s+/g, " ").trim();
+  if (flat.length <= 110) return flat;
+  const cut = flat.slice(0, 110);
+  const atWord = cut.slice(0, cut.lastIndexOf(" "));
+  return (atWord.length > 40 ? atWord : cut) + "…";
 }
 
 export function formatClock(seconds: number): string {
@@ -74,15 +103,36 @@ export function parseSegments(raw: unknown): SkipSegment[] {
   return segments.sort((a, b) => a.start - b.start);
 }
 
-export function totalSavedSeconds(segments: SkipSegment[]): number {
-  // sum the same rounded per-segment seconds the skip lines display, so
-  // the headline total always matches the visible math.
-  return segments.reduce((sum, s) => sum + Math.round(s.end - s.start), 0);
+// merge overlapping marks into one timeline so the same seconds are never
+// counted twice; combined labels keep the strongest category first.
+export function mergeSegments(segments: SkipSegment[]): SkipSegment[] {
+  const sorted = [...segments].sort((a, b) => a.start - b.start);
+  const merged: SkipSegment[] = [];
+  for (const seg of sorted) {
+    const last = merged[merged.length - 1];
+    if (last && seg.start < last.end) {
+      last.end = Math.max(last.end, seg.end);
+      if (!last.label.includes(seg.label)) last.label = `${last.label} + ${seg.label}`;
+    } else {
+      merged.push({ ...seg });
+    }
+  }
+  return merged.filter((s) => Math.round(s.end) - Math.round(s.start) > 0);
 }
 
+export function displayedSeconds(seg: SkipSegment): number {
+  return Math.round(seg.end) - Math.round(seg.start);
+}
+
+export function totalSavedSeconds(segments: SkipSegment[]): number {
+  return mergeSegments(segments).reduce((sum, s) => sum + displayedSeconds(s), 0);
+}
+
+export const AD_LIKE = new Set(["sponsor", "selfpromo"]);
+
 export function skipMapLines(segments: SkipSegment[]): string[] {
-  return segments.map(
-    (s) => `${formatClock(s.start)}-${formatClock(s.end)} ${s.label} (${Math.round(s.end - s.start)}s)`,
+  return mergeSegments(segments).map(
+    (s) => `${formatClock(s.start)}-${formatClock(s.end)} ${s.label} (${displayedSeconds(s)}s)`,
   );
 }
 
@@ -99,9 +149,9 @@ const SEGMENT_CATEGORIES = [
 
 export async function fetchSegments(videoId: string): Promise<{ segments: SkipSegment[]; failure: string }> {
   const categories = encodeURIComponent(JSON.stringify(SEGMENT_CATEGORIES));
-  const url = `https://sponsor.ajay.app/api/skipSegments?videoID=${videoId}&categories=${categories}`;
+  const url = `https://sponsor.ajay.app/api/skipSegments?videoID=${encodeURIComponent(videoId)}&categories=${categories}`;
   try {
-    const response = await fetch(url, {
+    const response = await fetchT(url, {
       headers: { "user-agent": "no-nam3-agent/1.0", accept: "application/json" },
     });
     if (response.status === 404) return { segments: [], failure: "" };
@@ -116,16 +166,17 @@ export async function fetchSegments(videoId: string): Promise<{ segments: SkipSe
 export async function fetchMeta(videoId: string): Promise<{ meta: VideoMeta | null; failure: string }> {
   const url = `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`)}&format=json`;
   try {
-    const response = await fetch(url, {
+    const response = await fetchT(url, {
       headers: { "user-agent": "no-nam3-agent/1.0", accept: "application/json" },
     });
+    if (response.status === 404 || response.status === 401) return { meta: null, failure: "video unavailable (private, deleted, or region-locked)" };
     if (!response.ok) return { meta: null, failure: `youtube title lookup answered HTTP ${response.status}` };
     const data = (await response.json()) as Record<string, unknown>;
     return {
       meta: {
         id: videoId,
-        title: typeof data.title === "string" ? data.title : "untitled video",
-        author: typeof data.author_name === "string" ? data.author_name : "unknown channel",
+        title: typeof data.title === "string" ? data.title : "",
+        author: typeof data.author_name === "string" ? data.author_name : "",
         thumbnailUrl: typeof data.thumbnail_url === "string" ? data.thumbnail_url : "",
       },
       failure: "",
@@ -140,18 +191,27 @@ export async function fetchMeta(videoId: string): Promise<{ meta: VideoMeta | nu
 // health-checked at runtime; the youtube link stays as the honest fallback.
 export const WATCH_PAGE = (id: string) => `https://marutha.is-a.dev/watch?v=${id}`;
 
+let watchHealth: { ok: boolean; at: number } | null = null;
+
 export async function pickAdFreeLink(videoId: string): Promise<{ link: string; door: string }> {
   const link = WATCH_PAGE(videoId);
-  try {
-    const response = await fetch(link, {
-      method: "GET",
-      headers: { "user-agent": "no-nam3-agent/1.0" },
-      redirect: "follow",
-    });
-    if (response.ok) return { link, door: "no nam3 watch" };
-  } catch {
-    // fall through to the youtube link
+  const now = Date.now();
+  if (!watchHealth || now - watchHealth.at > 60_000) {
+    let ok = false;
+    try {
+      const response = await fetchT(link, {
+        method: "GET",
+        headers: { "user-agent": "no-nam3-agent/1.0" },
+        redirect: "follow",
+      }, 5000);
+      const finalUrl = new URL(response.url);
+      ok = response.ok && finalUrl.hostname === "marutha.is-a.dev" && finalUrl.pathname.startsWith("/watch");
+    } catch {
+      ok = false;
+    }
+    watchHealth = { ok, at: now };
   }
+  if (watchHealth.ok) return { link, door: "no nam3 watch" };
   return { link: `https://www.youtube.com/watch?v=${videoId}`, door: "youtube" };
 }
 
@@ -165,6 +225,8 @@ export interface CleanResult {
   segments: SkipSegment[];
   savedSeconds: number;
   failures: string[];
+  metaFailed: boolean;
+  segmentsFailed: boolean;
   bubbles: string[];
   bubbleCount: number;
   sendInstruction: string;
@@ -175,29 +237,45 @@ export function buildCleanBubbles(input: {
   author: string;
   adFreeLink: string;
   door: string;
-  videoId?: string;
+  videoId: string;
+  kind: VideoKind;
   segments: SkipSegment[];
+  metaFailed: boolean;
+  segmentsFailed: boolean;
   failures: string[];
 }): string[] {
-  const saved = totalSavedSeconds(input.segments);
+  const merged = mergeSegments(input.segments);
+  const saved = merged.reduce((sum, seg) => sum + displayedSeconds(seg), 0);
+  const adLike = merged.filter((seg) => AD_LIKE.has(seg.category));
+  const adSaved = adLike.reduce((sum, seg) => sum + displayedSeconds(seg), 0);
   const bubbles: string[] = [];
-  bubbles.push(`"${input.title}"\nby ${input.author}`);
-  if (input.door === "youtube") {
-    bubbles.push(`my watch page is down right now, so this is the youtube link:\n${input.adFreeLink}`);
-    bubbles.push("youtube's own ads may play on this one until the watch page is back. the skip map below still applies.");
+  if (input.metaFailed || !input.title) {
+    bubbles.push("title unavailable for this one (youtube's lookup did not answer), but the link and skip map below are real.");
   } else {
-    bubbles.push(`watch here (my own player page, checked alive just now):\n${input.adFreeLink}`);
-    bubbles.push("sponsor and promo parts auto-skip as they arrive. no third-party sites: the player is youtube's official embed on my page.");
-    bubbles.push(`prefer youtube itself? same video, ads may play, skip map still applies:\nhttps://www.youtube.com/watch?v=${input.videoId}`);
+    bubbles.push(`"${input.title}"\nby ${input.author}`);
   }
-  if (input.segments.length > 0) {
-    const lines = skipMapLines(input.segments).slice(0, 8);
-    bubbles.push(`skip map: ${input.segments.length} marked parts, ${saved}s saved`);
-    bubbles.push(lines.join("\n"));
-    bubbles.push("those marks come from the sponsorblock community database, where viewers tag sponsor reads.");
-  } else if (input.failures.length === 0) {
-    bubbles.push("skip map: none marked yet in the sponsorblock database.");
-    bubbles.push("the link above still plays without youtube's ads.");
+  if (input.kind === "live") bubbles.push("note: this is a live stream link, so the skip map is a snapshot and will grow as the stream runs.");
+  if (input.kind === "short") bubbles.push("note: this is a short, so marked seconds are counted against a short runtime.");
+  if (input.door === "youtube") {
+    bubbles.push(`my watch page did not answer just now, so this is the youtube link:\n${input.adFreeLink}`);
+    bubbles.push("on youtube.com the timestamps below are manual skips; nothing auto-skips there, and youtube's own ads may play.");
+  } else {
+    bubbles.push(`watch here (my own player page, answered just now):\n${input.adFreeLink}`);
+    bubbles.push("when the player runs, it seeks past the marked sponsor parts below. youtube may still place its own ads inside its player on some videos.");
+    bubbles.push(`prefer youtube itself? same video; there the timestamps are manual and ads may play:\nhttps://www.youtube.com/watch?v=${input.videoId}`);
+  }
+  if (input.segmentsFailed) {
+    bubbles.push("skip map unavailable right now: the sponsorblock database did not answer. that is not the same as zero marked parts.");
+  } else if (merged.length > 0) {
+    const other = merged.length - adLike.length;
+    bubbles.push(
+      `skip map (sponsorblock community database): ${merged.length} marked parts, ${saved}s of marked time` +
+        (other > 0 ? ` (${adSaved}s sponsor/promo, ${saved - adSaved}s intro/outro/other)` : ""),
+    );
+    const lines = skipMapLines(merged);
+    for (let i = 0; i < lines.length; i += 6) bubbles.push(lines.slice(i, i + 6).join("\n"));
+  } else {
+    bubbles.push("skip map: none marked yet in the sponsorblock database. that does not prove there are no sponsor reads; marks appear as viewers tag them.");
   }
   for (const failure of input.failures) {
     bubbles.push(`one honest note: ${failure}.`);
@@ -205,24 +283,33 @@ export function buildCleanBubbles(input: {
   return bubbles;
 }
 
-export async function cleanVideo(videoId: string): Promise<CleanResult> {
+export async function cleanVideo(
+  videoId: string,
+  kind: VideoKind = "video",
+  fallbackMeta?: { title: string; author: string },
+): Promise<CleanResult> {
   const [metaResult, segmentResult, doorResult] = await Promise.all([
     fetchMeta(videoId),
     fetchSegments(videoId),
     pickAdFreeLink(videoId),
   ]);
+  const metaFailed = !metaResult.meta && !fallbackMeta;
+  const segmentsFailed = segmentResult.failure !== "";
   const failures: string[] = [];
-  if (metaResult.failure) failures.push(metaResult.failure);
-  if (segmentResult.failure) failures.push(segmentResult.failure);
-  const title = metaResult.meta?.title ?? "this video";
-  const author = metaResult.meta?.author ?? "its channel";
+  if (metaResult.failure && !fallbackMeta) failures.push(metaResult.failure);
+  const title = metaResult.meta?.title || fallbackMeta?.title || "";
+  const author = metaResult.meta?.author || fallbackMeta?.author || "";
+  const segments = mergeSegments(segmentResult.segments);
   const bubbles = buildCleanBubbles({
     title,
     author,
     adFreeLink: doorResult.link,
     door: doorResult.door,
     videoId,
-    segments: segmentResult.segments,
+    kind,
+    segments,
+    metaFailed,
+    segmentsFailed,
     failures,
   });
   return {
@@ -232,12 +319,14 @@ export async function cleanVideo(videoId: string): Promise<CleanResult> {
     thumbnailUrl: metaResult.meta?.thumbnailUrl ?? "",
     adFreeLink: doorResult.link,
     door: doorResult.door,
-    segments: segmentResult.segments,
-    savedSeconds: totalSavedSeconds(segmentResult.segments),
+    segments,
+    savedSeconds: totalSavedSeconds(segments),
     failures,
+    metaFailed,
+    segmentsFailed,
     bubbles,
     bubbleCount: bubbles.length,
-    sendInstruction: `send ${bubbles.length} separate messages, one per bubble, in order, exactly as returned`,
+    sendInstruction: `relay contract: send exactly ${bubbles.length} messages, one per bubble, in order, character for character. add nothing before, between, or after them.`,
   };
 }
 
@@ -256,7 +345,7 @@ export async function searchFallback(query: string): Promise<FallbackPick[]> {
   let response: Response | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      response = await fetch(url, {
+      response = await fetchT(url, {
         headers: { "user-agent": "no-nam3-agent/1.0", accept: "application/json" },
       });
       if (response.ok) break;
@@ -265,7 +354,7 @@ export async function searchFallback(query: string): Promise<FallbackPick[]> {
     }
   }
   if (!response || !response.ok) {
-    throw new Error(`fallback search answered HTTP ${response?.status ?? "no response"}`);
+    throw new Error("backup search unavailable");
   }
   const rawText = await response.text();
   let data: Array<Record<string, unknown>>;
@@ -273,11 +362,11 @@ export async function searchFallback(query: string): Promise<FallbackPick[]> {
     const parsed = JSON.parse(rawText) as unknown;
     data = Array.isArray(parsed) ? (parsed as Array<Record<string, unknown>>) : [];
   } catch {
-    throw new Error(`fallback search returned non-json (${rawText.slice(0, 80)})`);
+    throw new Error("backup search unavailable");
   }
   const picks: FallbackPick[] = [];
   for (const item of data) {
-    if (item.type !== "video" || typeof item.videoId !== "string") continue;
+    if (item.type !== "video" || typeof item.videoId !== "string" || !/^[A-Za-z0-9_-]{11}$/.test(item.videoId)) continue;
     picks.push({
       videoId: item.videoId,
       title: typeof item.title === "string" ? item.title : "untitled video",
@@ -286,19 +375,25 @@ export async function searchFallback(query: string): Promise<FallbackPick[]> {
     });
     if (picks.length >= 3) break;
   }
-  if (picks.length === 0) throw new Error(`fallback search parsed ${data.length} items, none usable`);
+  if (picks.length === 0) throw new Error("backup search found no usable videos");
   return picks;
 }
 
 export async function commentsFallback(videoId: string): Promise<string[]> {
-  const url = `https://marutha.is-a.dev/api/yt?mode=comments&id=${videoId}`;
-  const response = await fetch(url, {
+  const url = `https://marutha.is-a.dev/api/yt?mode=comments&id=${encodeURIComponent(videoId)}`;
+  const response = await fetchT(url, {
     headers: { "user-agent": "no-nam3-agent/1.0", accept: "application/json" },
   });
   if (!response.ok) return [];
   const data = (await response.json()) as { comments?: Array<Record<string, unknown>> };
   const ranked = (data.comments ?? [])
-    .filter((c) => typeof c.content === "string" && (c.content as string).trim().length > 0)
+    .filter((c) => typeof c.content === "string")
     .sort((a, b) => (Number(b.likeCount) || 0) - (Number(a.likeCount) || 0));
-  return ranked.slice(0, 3).map((c) => (c.content as string).replace(/<[^>]+>/g, "").slice(0, 90));
+  const out: string[] = [];
+  for (const c of ranked) {
+    const text = normalizeComment(c.content as string);
+    if (text && !out.includes(text)) out.push(text);
+    if (out.length >= 3) break;
+  }
+  return out;
 }

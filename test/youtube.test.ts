@@ -73,20 +73,28 @@ describe("buildCleanBubbles", () => {
     const bubbles = buildCleanBubbles({
       title: "some video",
       author: "some channel",
-      adFreeLink: "https://piped.video/watch?v=x",
-      door: "piped",
+      adFreeLink: "https://marutha.is-a.dev/watch?v=x",
+      door: "no nam3 watch",
+      videoId: "x",
+      kind: "video",
+      metaFailed: false,
+      segmentsFailed: false,
       segments: parseSegments([{ category: "sponsor", segment: [10, 40] }]),
       failures: [],
     });
-    expect(bubbles[1]).toContain("piped.video");
-    expect(bubbles.join("\n")).toContain("30s saved");
+    expect(bubbles[1]).toContain("marutha.is-a.dev/watch");
+    expect(bubbles.join("\n")).toContain("30s of marked time");
   });
   test("empty map reads honestly", () => {
     const bubbles = buildCleanBubbles({
       title: "some video",
       author: "some channel",
-      adFreeLink: "https://piped.video/watch?v=x",
-      door: "piped",
+      adFreeLink: "https://marutha.is-a.dev/watch?v=x",
+      door: "no nam3 watch",
+      videoId: "x",
+      kind: "video",
+      metaFailed: false,
+      segmentsFailed: false,
       segments: [],
       failures: [],
     });
@@ -98,10 +106,14 @@ describe("buildCleanBubbles", () => {
       author: "some channel",
       adFreeLink: "https://www.youtube.com/watch?v=x",
       door: "youtube",
+      videoId: "x",
+      kind: "video",
+      metaFailed: false,
+      segmentsFailed: true,
       segments: [],
       failures: ["segment database did not answer"],
     });
-    expect(bubbles[1]).toContain("my watch page is down");
+    expect(bubbles[1]).toContain("my watch page did not answer");
     expect(bubbles.at(-1)).toContain("segment database did not answer");
   });
 });
