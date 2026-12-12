@@ -373,7 +373,7 @@ export async function searchFallback(query: string): Promise<FallbackPick[]> {
       author: typeof item.author === "string" ? item.author : "unknown channel",
       views: typeof item.viewCount === "number" ? item.viewCount : 0,
     });
-    if (picks.length >= 3) break;
+    if (picks.length >= 6) break;
   }
   if (picks.length === 0) throw new Error("backup search found no usable videos");
   return picks;

@@ -141,7 +141,6 @@ export const findVideosTool = defineTool({
           }
         } catch (error) {
           fallbackFailure = error instanceof Error ? error.message : "backup search unavailable";
-          picks = [];
         }
       }
       if (picks.length === 0) {
