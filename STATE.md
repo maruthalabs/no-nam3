@@ -55,3 +55,4 @@ next action: collect the browser handoff (form URL, profile checks), then bring 
 - record video demo/record/no-nam3-record.mp4 (34.6s, verbatim live-run bubbles) quote-posting in chrome.
 - contest watch cron continues until winners announced; deadline outer reading 2026-12-13 14:59 wib.
 - record quote post live: https://x.com/youethereum/status/2131568499604803630 (browser-verified with video after reload; public reader shows text, media field empty at read time). first attempt 2131561687333687421 vanished from x without notice; replacement is the live one.
+- record quote post deleted by owner 2026-12-12: it duplicated the demo video's content (same bubbles, rendered style). lesson: a record video must be visibly a real screen capture, not a re-render of the same script. thread + contest reply + form stand.
