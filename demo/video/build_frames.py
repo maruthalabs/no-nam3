@@ -14,13 +14,13 @@ beats = [
   "\"but what is a neural network? | deep learning chapter 1\" by 3blue1brown\n\nwatch here (my own player page, answered just now):\nhttps://marutha.is-a.dev/watch?v=aircAruvnKk\n\nwhen the player runs, it seeks past the marked sponsor parts below. youtube may still place its own ads inside its player on some videos.\n\nskip map (sponsorblock community database): 4 marked parts, 87s of marked time\n0:00-0:04 intro (4s)\n16:27-17:03 like and subscribe ask (36s)\n18:26-18:53 sponsor ad (27s)\n18:53-19:13 outro (20s)\n\nbefore you tap, the room (top comments by likes): \"when your brain is smarter than you\"",
   "no third-party sites.\nsponsor reads auto-skip."),
  ("find me videos about skincare",
-  "3 picks for \"skincare\", each cleaned (watch page answered, skip map checked):\n\n1. \"my morning skincare routine | dr. sam ellis\"\nby dr. sam ellis\nhttps://marutha.is-a.dev/watch?v=o5nYrcNxrWE\nno marked skips inside yet\n\n2. \"restocking my routine | shopping for makeup, hair, skincare products\"\nby zhirelle\nhttps://marutha.is-a.dev/watch?v=s6HdyZZljCI\n1 marked parts inside, 96s of marked time",
+  "3 picks for \"skincare\", each cleaned (watch page answered, skip map checked):\n\n1. \"my morning skincare routine for the glowiest skin of my life\"\nby dr. sam ellis\nhttps://marutha.is-a.dev/watch?v=o5nYrcNxrWE\nno marked skips inside yet\n\n2. \"aging gracefully: what 5 years have taught us about our skincare\"\nby doctorly\nhttps://marutha.is-a.dev/watch?v=swRj-loQulg\n1 marked parts inside, 151s of marked time\n\n3. \"when to save & when to splurge on skincare\"\nby doctorly\nhttps://marutha.is-a.dev/watch?v=IExPQ_pzK-8\n1 marked parts inside, 114s of marked time",
   "search a topic.\nevery pick arrives cleaned."),
  ("what does premium cost?",
   "youtube premium us prices, checked 2026-12-12: $15.99 a month, or $159.99 a year.\n\nthat buys: ad-free videos, background play, downloads, youtube music premium.\n\ni replace the ad part for free: my own watch page auto-skips every marked sponsor read. youtube can still place its own ads inside its player on some videos; premium removes those too.\n\ni do not replace downloads or youtube music.\n\npaying monthly only to dodge ads? that is $15.99 x 12 = $191.88 a year.",
   "if ads are your only reason,\nthat is up to $191.88 a year back."),
  ("show my list",
-  "your cleaned list: 6 videos, 183s of marked time skipped so far\n\n1. \"all samsung galaxy: hard reset\" (0s saved)\n2. \"restocking my routine\" (96s saved)\n3. \"my morning skincare routine\" (0s saved)\n4. \"but what is a neural network?\" (87s saved)",
+  "your cleaned list: 6 videos, 183s of marked time skipped so far\n\n1. \"restocking my routine\" (96s saved)\n2. \"my morning skincare routine\" (0s saved)\n3. \"all samsung galaxy: hard reset\" (0s saved)\n4. \"but what is a neural network?\" (87s saved)",
   "every clean counts\nthe seconds you saved."),
 ]
 
