@@ -7,21 +7,21 @@ def font(size, bold=False):
     return ImageFont.truetype(p, size)
 
 beats = [
- ("watch samsung for me",
-  "Samsung is now being watched for mentions.\n\nIf you want, I can check the current mentions now too.",
-  "Brand24: $249/mo, checks every 12 hours.\nno nam3 watches hourly."),
- ("check samsung now",
-  "Samsung has 20 mentions right now. Most read neutral, and 2 read positive.\n\nThe strongest one is a TikTok video about the Galaxy S26 Defense Edition going viral.\n\nNo urgent crisis showing yet. Reddit data couldn't be fetched, so that part is incomplete.\n\nReply A if you want a draft for the strongest mention, or I if you want to ignore it.",
-  "live TikTok data through Monid.\nthis check cost $0."),
- ("A",
-  "That Galaxy S26 Defense Edition mode you showed off really is something. We built it to perform under the toughest conditions, so it's lovely to see it getting out there. Thanks for sharing it with everyone.\n\nReply E to edit, or copy it as-is.",
-  "one tap drafts the response.\nyou stay the sender."),
- ("also watch xiaomi, they are our main rival",
-  "Xiaomi is now being watched too, as your main rival.\n\nYour digests will include a comparison line so you can keep an eye on how you're doing against them.",
-  "it watches your rival too."),
- ("give me the full picture on samsung",
-  "Samsung is holding steady overall, but there's one fast-moving negative mention to watch.\n\nThat means the picture is not a broad spike, but there is a specific post that could spread.\n\nIf you want, reply A and I'll draft a reply for the top negative mention.",
-  "the full picture, one text away."),
+ ("hi",
+  "Hi, I clean YouTube links into an ad-free watch link, plus the sponsor parts to skip. Send me a link anytime, and I'll trim it for you.",
+  "youtube premium: $15.99/mo.\nno nam3 kills the ads for free."),
+ ("https://www.youtube.com/watch?v=aircAruvnKk",
+  "\"But what is a neural network? | Deep learning chapter 1\" by 3Blue1Brown.\n\nwatch it without ads here:\nhttps://piped.video/watch?v=aircAruvnKk\n\nskip these parts and save 88 seconds:\n0:00-0:04 intro (4s)\n16:27-17:03 like and subscribe ask (36s)\n18:26-18:53 sponsor ad (27s)\n18:53-19:13 outro (20s)",
+  "no pre-roll. no mid-roll.\nsponsor reads marked to skip."),
+ ("find me videos about skincare",
+  "here are 3 ad-free picks for \"skincare\":\n\n1. \"The Most Science-Backed Skincare Routine | Dr. Danny Guo\" by Dr. Danny Guo\nno marked skips inside\n\n2. \"Dermatologist Reveals His ENTIRE Skincare Routine\" by Doctorly\n1 skips inside, saves 107s\n\n3. \"My Evidence-Based Skincare Routine\" by Ali Abdaal\nno marked skips inside",
+  "search a topic.\nevery pick arrives cleaned."),
+ ("what does premium cost?",
+  "YouTube Premium is $15.99 a month, or $159.99 a year.\n\nIt adds ad-free videos, background play, downloads, and YouTube Music Premium.\n\nIf you only want the ad-free part, I replace that for free. I don't replace downloads or Music.",
+  "if ads are why you pay,\nthat is $191.88 a year back."),
+ ("show my list",
+  "Your cleaned list, 1 video, 88 seconds of ads and promos skipped so far:\n\n1. \"But what is a neural network? | Deep learning chapter 1\", 88s saved",
+  "every clean counts\nthe seconds you saved."),
 ]
 
 def wrap(draw, text, f, maxw):
