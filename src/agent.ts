@@ -131,10 +131,14 @@ export const findVideosTool = defineTool({
         monidFailure = "primary search unavailable";
       }
       let fallbackFailure = "";
-      if (picks.length === 0) {
+      if (picks.length < 3) {
         try {
           const fallback = await searchFallback(input.query);
-          picks = fallback.map((f) => ({ videoId: f.videoId, title: f.title, author: f.author }));
+          const seen = new Set(picks.map((p) => p.videoId));
+          for (const f of fallback) {
+            if (picks.length >= 3) break;
+            if (!seen.has(f.videoId)) picks.push({ videoId: f.videoId, title: f.title, author: f.author });
+          }
         } catch (error) {
           fallbackFailure = error instanceof Error ? error.message : "backup search unavailable";
           picks = [];
