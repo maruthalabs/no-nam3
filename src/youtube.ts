@@ -249,10 +249,20 @@ export interface FallbackPick {
 
 export async function searchFallback(query: string): Promise<FallbackPick[]> {
   const url = `https://yt.chocolatemoo53.com/api/v1/search?q=${encodeURIComponent(query)}&type=video`;
-  const response = await fetch(url, {
-    headers: { "user-agent": "no-nam3-agent/1.0", accept: "application/json" },
-  });
-  if (!response.ok) throw new Error(`fallback search answered HTTP ${response.status}`);
+  let response: Response | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      response = await fetch(url, {
+        headers: { "user-agent": "no-nam3-agent/1.0", accept: "application/json" },
+      });
+      if (response.ok) break;
+    } catch {
+      response = null;
+    }
+  }
+  if (!response || !response.ok) {
+    throw new Error(`fallback search answered HTTP ${response?.status ?? "no response"}`);
+  }
   const data = (await response.json()) as Array<Record<string, unknown>>;
   const picks: FallbackPick[] = [];
   for (const item of data) {

@@ -290,7 +290,7 @@ export const myListTool = defineTool({
       const lines = list
         .slice(0, 10)
         .map((item, i) => `${i + 1}. "${String(item.title ?? item.id)}" (${Number(item.savedSeconds) || 0}s saved)`);
-      const bubbles = [`your cleaned list, ${list.length} videos, ${total} seconds of ads and promos skipped so far:`, lines.join("\n")];
+      const bubbles = [`your cleaned list, ${list.length} video${list.length === 1 ? "" : "s"}, ${total} seconds of ads and promos skipped so far:`, lines.join("\n")];
       return {
         ok: true,
         videos: list,
