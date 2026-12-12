@@ -275,13 +275,8 @@ export async function commentsFallback(videoId: string): Promise<string[]> {
   });
   if (!response.ok) return [];
   const data = (await response.json()) as { comments?: Array<Record<string, unknown>> };
-  const texts: string[] = [];
-  for (const comment of data.comments ?? []) {
-    const content = comment.content;
-    if (typeof content === "string" && content.trim().length > 0) {
-      texts.push(content.replace(/<[^>]+>/g, "").slice(0, 90));
-    }
-    if (texts.length >= 3) break;
-  }
-  return texts;
+  const ranked = (data.comments ?? [])
+    .filter((c) => typeof c.content === "string" && (c.content as string).trim().length > 0)
+    .sort((a, b) => (Number(b.likeCount) || 0) - (Number(a.likeCount) || 0));
+  return ranked.slice(0, 3).map((c) => (c.content as string).replace(/<[^>]+>/g, "").slice(0, 90));
 }

@@ -3,13 +3,13 @@
     "@onkeiki/agents": "latest",
     "effect": "latest"
   },
-  "description": "no nam3: an iMessage agent that kills the brand-monitoring subscription. Built on Keiki + Monid.",
+  "description": "no nam3: an iMessage agent that kills YouTube Premium. Text a link, get an ad-free watch link, a sponsor skip map, and the room's verdict.",
   "name": "no-nam3",
   "private": true,
   "scripts": {
-    "brief": "bun run src/proactive.ts",
-    "sync": "bun run src/agent.ts",
-    "test": "bun test"
+    "test": "bun test",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "sync": "bun run src/agent.ts"
   },
   "type": "module",
   "version": "0.1.0",
