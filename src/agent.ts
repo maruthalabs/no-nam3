@@ -142,11 +142,13 @@ export const findVideosTool = defineTool({
       } catch (error) {
         monidFailure = error instanceof Error ? error.message : "search failed";
       }
+      let fallbackFailure = "";
       if (picks.length === 0) {
         try {
           const fallback = await searchFallback(input.query);
           picks = fallback.map((f) => ({ videoId: f.videoId, likes: 0 }));
-        } catch {
+        } catch (error) {
+          fallbackFailure = error instanceof Error ? error.message : "backup failed";
           picks = [];
         }
       }
@@ -156,7 +158,7 @@ export const findVideosTool = defineTool({
           reason: monidFailure || "no videos found",
           bubbles: [
             monidFailure
-              ? `video search hit a wall just now (${monidFailure}), and the backup search came back empty. paste a link instead and i will clean it directly.`
+              ? `video search hit a wall just now (${monidFailure}), and the backup search said: ${fallbackFailure || "empty"}. paste a link instead and i will clean it directly.`
               : `i found no videos for "${input.query}". try different words, or paste a link.`,
           ],
           bubbleCount: 1,

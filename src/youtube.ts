@@ -248,7 +248,7 @@ export interface FallbackPick {
 }
 
 export async function searchFallback(query: string): Promise<FallbackPick[]> {
-  const url = `https://yt.chocolatemoo53.com/api/v1/search?q=${encodeURIComponent(query)}&type=video`;
+  const url = `https://marutha.is-a.dev/api/yt?mode=search&q=${encodeURIComponent(query)}`;
   let response: Response | null = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -263,7 +263,14 @@ export async function searchFallback(query: string): Promise<FallbackPick[]> {
   if (!response || !response.ok) {
     throw new Error(`fallback search answered HTTP ${response?.status ?? "no response"}`);
   }
-  const data = (await response.json()) as Array<Record<string, unknown>>;
+  const rawText = await response.text();
+  let data: Array<Record<string, unknown>>;
+  try {
+    const parsed = JSON.parse(rawText) as unknown;
+    data = Array.isArray(parsed) ? (parsed as Array<Record<string, unknown>>) : [];
+  } catch {
+    throw new Error(`fallback search returned non-json (${rawText.slice(0, 80)})`);
+  }
   const picks: FallbackPick[] = [];
   for (const item of data) {
     if (item.type !== "video" || typeof item.videoId !== "string") continue;
@@ -275,11 +282,12 @@ export async function searchFallback(query: string): Promise<FallbackPick[]> {
     });
     if (picks.length >= 3) break;
   }
+  if (picks.length === 0) throw new Error(`fallback search parsed ${data.length} items, none usable`);
   return picks;
 }
 
 export async function commentsFallback(videoId: string): Promise<string[]> {
-  const url = `https://yt.chocolatemoo53.com/api/v1/comments/${videoId}?sort_by=top`;
+  const url = `https://marutha.is-a.dev/api/yt?mode=comments&id=${videoId}`;
   const response = await fetch(url, {
     headers: { "user-agent": "no-nam3-agent/1.0", accept: "application/json" },
   });
