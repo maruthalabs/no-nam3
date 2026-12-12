@@ -1,0 +1,7 @@
+file 'rseg-1.mp4'
+file 'rseg-2.mp4'
+file 'rseg-3.mp4'
+file 'rseg-4.mp4'
+file 'rseg-5.mp4'
+file 'rseg-6.mp4'
+file 'rseg-7.mp4'
