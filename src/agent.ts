@@ -288,9 +288,7 @@ export const myListTool = defineTool({
         };
       }
       const total = list.reduce((sum, item) => sum + (Number(item.savedSeconds) || 0), 0);
-      const lines = list
-        .slice(0, 10)
-        .map((item, i) => `${i + 1}. "${String(item.title ?? item.id)}" (${Number(item.savedSeconds) || 0}s saved)`);
+      const lines = list.map((item, i) => `${i + 1}. "${String(item.title ?? item.id)}" (${Number(item.savedSeconds) || 0}s saved)`);
       const bubbles = [
         `your cleaned list: ${list.length} video${list.length === 1 ? "" : "s"}, ${total}s of marked time skipped so far`,
         ...Array.from({ length: Math.ceil(lines.length / 3) }, (_, i) => lines.slice(i * 3, i * 3 + 3).join("\n")),
