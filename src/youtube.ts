@@ -177,6 +177,7 @@ export function buildCleanBubbles(input: {
   author: string;
   adFreeLink: string;
   door: string;
+  videoId?: string;
   segments: SkipSegment[];
   failures: string[];
 }): string[] {
@@ -189,6 +190,8 @@ export function buildCleanBubbles(input: {
   } else {
     bubbles.push(`watch ad-free (${input.door}, checked alive just now):\n${input.adFreeLink}`);
     bubbles.push("zero youtube ads on that link. no pre-roll, no mid-roll.");
+    bubbles.push(`prefer youtube itself? same video, ads may play, skip map still applies:\nhttps://www.youtube.com/watch?v=${input.videoId}`);
+    bubbles.push("the ad-free link is a third-party player because youtube serves ads on its own pages for non-premium viewers. your pick, both work.");
   }
   if (input.segments.length > 0) {
     const lines = skipMapLines(input.segments).slice(0, 8);
@@ -221,6 +224,7 @@ export async function cleanVideo(videoId: string): Promise<CleanResult> {
     author,
     adFreeLink: doorResult.link,
     door: doorResult.door,
+    videoId,
     segments: segmentResult.segments,
     failures,
   });
