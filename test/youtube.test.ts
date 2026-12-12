@@ -79,7 +79,7 @@ describe("buildCleanBubbles", () => {
       failures: [],
     });
     expect(bubbles[1]).toContain("piped.video");
-    expect(bubbles[2]).toContain("save 30 seconds");
+    expect(bubbles.join("\n")).toContain("30s saved");
   });
   test("empty map reads honestly", () => {
     const bubbles = buildCleanBubbles({
@@ -90,7 +90,7 @@ describe("buildCleanBubbles", () => {
       segments: [],
       failures: [],
     });
-    expect(bubbles[2]).toContain("no sponsor segments are marked");
+    expect(bubbles.join("\n")).toContain("none marked yet");
   });
   test("youtube fallback names the outage", () => {
     const bubbles = buildCleanBubbles({

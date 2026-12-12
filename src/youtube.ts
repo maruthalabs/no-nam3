@@ -182,19 +182,22 @@ export function buildCleanBubbles(input: {
 }): string[] {
   const saved = totalSavedSeconds(input.segments);
   const bubbles: string[] = [];
-  bubbles.push(`"${input.title}" by ${input.author}.`);
+  bubbles.push(`"${input.title}"\nby ${input.author}`);
   if (input.door === "youtube") {
-    bubbles.push(`the ad-free players are down right now, so here is the youtube link: ${input.adFreeLink}`);
+    bubbles.push(`ad-free players are down right now, so this is the youtube link:\n${input.adFreeLink}`);
+    bubbles.push("youtube's own ads may play on this one until a player door is back.");
   } else {
-    bubbles.push(`watch it without ads here: ${input.adFreeLink}`);
+    bubbles.push(`watch ad-free (${input.door}, checked alive just now):\n${input.adFreeLink}`);
+    bubbles.push("zero youtube ads on that link. no pre-roll, no mid-roll.");
   }
   if (input.segments.length > 0) {
     const lines = skipMapLines(input.segments).slice(0, 8);
-    bubbles.push(
-      `skip these parts and save ${saved} seconds:\n${lines.join("\n")}`,
-    );
+    bubbles.push(`skip map: ${input.segments.length} marked parts, ${saved}s saved`);
+    bubbles.push(lines.join("\n"));
+    bubbles.push("those marks come from the sponsorblock community database, where viewers tag sponsor reads.");
   } else if (input.failures.length === 0) {
-    bubbles.push("no sponsor segments are marked inside this one yet, so there is nothing to skip. the link above still plays without youtube's ads.");
+    bubbles.push("skip map: none marked yet in the sponsorblock database.");
+    bubbles.push("the link above still plays without youtube's ads.");
   }
   for (const failure of input.failures) {
     bubbles.push(`one honest note: ${failure}.`);
