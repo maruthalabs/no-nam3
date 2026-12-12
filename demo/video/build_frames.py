@@ -8,19 +8,19 @@ def font(size, bold=False):
 
 beats = [
  ("hi",
-  "Hi, I clean YouTube links into an ad-free watch link, plus the sponsor parts to skip. Send me a link anytime, and I'll trim it for you.",
-  "youtube premium: $15.99/mo.\nno nam3 kills the ads for free."),
+  "hi, glad you found your way here, i'm no nam3, i kill youtube ads for non-premium viewers, so a video plays clean and the sponsor parts inside it get marked to skip\n\nwhenever you're ready, paste any youtube link and i'll clean it, name a topic and i'll find cleaned picks, or ask what premium costs and i'll show the math, any door is easy",
+  "youtube premium: $15.99/mo.\nno nam3 kills the sponsor reads for free."),
  ("https://www.youtube.com/watch?v=aircAruvnKk",
-  "\"But what is a neural network? | Deep learning chapter 1\" by 3Blue1Brown.\n\nwatch it without ads here:\nhttps://piped.video/watch?v=aircAruvnKk\n\nskip these parts and save 88 seconds:\n0:00-0:04 intro (4s)\n16:27-17:03 like and subscribe ask (36s)\n18:26-18:53 sponsor ad (27s)\n18:53-19:13 outro (20s)",
-  "no pre-roll. no mid-roll.\nsponsor reads marked to skip."),
+  "\"but what is a neural network? | deep learning chapter 1\" by 3blue1brown\n\nwatch here (my own player page, answered just now):\nhttps://marutha.is-a.dev/watch?v=aircAruvnKk\n\nwhen the player runs, it seeks past the marked sponsor parts below. youtube may still place its own ads inside its player on some videos.\n\nskip map (sponsorblock community database): 4 marked parts, 87s of marked time\n0:00-0:04 intro (4s)\n16:27-17:03 like and subscribe ask (36s)\n18:26-18:53 sponsor ad (27s)\n18:53-19:13 outro (20s)\n\nbefore you tap, the room (top comments by likes): \"when your brain is smarter than you\"",
+  "no third-party sites.\nsponsor reads auto-skip."),
  ("find me videos about skincare",
-  "here are 3 ad-free picks for \"skincare\":\n\n1. \"The Most Science-Backed Skincare Routine | Dr. Danny Guo\" by Dr. Danny Guo\nno marked skips inside\n\n2. \"Dermatologist Reveals His ENTIRE Skincare Routine\" by Doctorly\n1 skips inside, saves 107s\n\n3. \"My Evidence-Based Skincare Routine\" by Ali Abdaal\nno marked skips inside",
+  "3 picks for \"skincare\", each cleaned (watch page answered, skip map checked):\n\n1. \"my morning skincare routine | dr. sam ellis\"\nby dr. sam ellis\nhttps://marutha.is-a.dev/watch?v=o5nYrcNxrWE\nno marked skips inside yet\n\n2. \"restocking my routine | shopping for makeup, hair, skincare products\"\nby zhirelle\nhttps://marutha.is-a.dev/watch?v=s6HdyZZljCI\n1 marked parts inside, 96s of marked time",
   "search a topic.\nevery pick arrives cleaned."),
  ("what does premium cost?",
-  "YouTube Premium is $15.99 a month, or $159.99 a year.\n\nIt adds ad-free videos, background play, downloads, and YouTube Music Premium.\n\nIf you only want the ad-free part, I replace that for free. I don't replace downloads or Music.",
-  "if ads are why you pay,\nthat is $191.88 a year back."),
+  "youtube premium us prices, checked 2026-12-12: $15.99 a month, or $159.99 a year.\n\nthat buys: ad-free videos, background play, downloads, youtube music premium.\n\ni replace the ad part for free: my own watch page auto-skips every marked sponsor read. youtube can still place its own ads inside its player on some videos; premium removes those too.\n\ni do not replace downloads or youtube music.\n\npaying monthly only to dodge ads? that is $15.99 x 12 = $191.88 a year.",
+  "if ads are your only reason,\nthat is up to $191.88 a year back."),
  ("show my list",
-  "Your cleaned list, 1 video, 88 seconds of ads and promos skipped so far:\n\n1. \"But what is a neural network? | Deep learning chapter 1\", 88s saved",
+  "your cleaned list: 6 videos, 183s of marked time skipped so far\n\n1. \"all samsung galaxy: hard reset\" (0s saved)\n2. \"restocking my routine\" (96s saved)\n3. \"my morning skincare routine\" (0s saved)\n4. \"but what is a neural network?\" (87s saved)",
   "every clean counts\nthe seconds you saved."),
 ]
 

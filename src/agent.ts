@@ -124,9 +124,9 @@ export const findVideosTool = defineTool({
         if (!key) throw new Error("monid key missing");
         const signals = await youtubeSignals(input.query, key);
         picks = signals
-          .slice(0, 3)
           .map((s) => ({ videoId: parseVideoId(s.url) ?? "" }))
-          .filter((p) => p.videoId);
+          .filter((p) => p.videoId)
+          .slice(0, 3);
       } catch {
         monidFailure = "primary search unavailable";
       }
@@ -175,7 +175,9 @@ export const findVideosTool = defineTool({
         });
       }
       const bubbles = [
-        `${results.length} picks for "${input.query}", each cleaned (watch page answered, skip map checked):`,
+        results.length >= 3
+          ? `${results.length} picks for "${input.query}", each cleaned (watch page answered, skip map checked):`
+          : `${results.length} picks for "${input.query}" (search returned only ${results.length} usable videos just now), each cleaned (watch page answered, skip map checked):`,
         ...results.map((r, i) =>
           `${i + 1}. "${r.title}"${r.author ? `\nby ${r.author}` : ""}\n${r.adFreeLink}\n${r.segmentsFailed ? "skip map unavailable right now" : r.skipCount > 0 ? `${r.skipCount} marked parts inside, ${r.savedSeconds}s of marked time` : "no marked skips inside yet"}${r.door === "youtube" ? "\n(watch page down; youtube link, ads may play)" : ""}`,
         ),
