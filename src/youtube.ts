@@ -75,7 +75,9 @@ export function parseSegments(raw: unknown): SkipSegment[] {
 }
 
 export function totalSavedSeconds(segments: SkipSegment[]): number {
-  return Math.round(segments.reduce((sum, s) => sum + (s.end - s.start), 0));
+  // sum the same rounded per-segment seconds the skip lines display, so
+  // the headline total always matches the visible math.
+  return segments.reduce((sum, s) => sum + Math.round(s.end - s.start), 0);
 }
 
 export function skipMapLines(segments: SkipSegment[]): string[] {

@@ -23,7 +23,7 @@ proof, from a live clean of a real video:
 "but what is a neural network?" by 3blue1brown
 - ad-free link served live
 - 4 marked segments: intro, like-and-subscribe ask, sponsor ad, outro
-- 88 seconds saved
+- 87 seconds saved
 
 14 unit tests green, strict typecheck clean. every number in the demo came from a live run.
 

@@ -88,7 +88,7 @@ no nam3 runs on the same working methods its builder uses, written into its inst
 
 ## Proof of work
 
-- Live clean of a real video (3Blue1Brown, "But what is a neural network?"): ad-free link through the piped door, 4 marked segments (intro, like-and-subscribe ask, sponsor ad, outro), 88 seconds saved. The exact bubbles that run produced are in the demo.
+- Live clean of a real video (3Blue1Brown, "But what is a neural network?"): ad-free link through the piped door, 4 marked segments (intro, like-and-subscribe ask, sponsor ad, outro), 87 seconds saved. The exact bubbles that run produced are in the demo.
 - 14 of 14 unit tests pass on the YouTube logic (link parsing, clock formatting, segment parsing, saved-seconds math, bubble honesty cases), and the strict TypeScript typecheck is clean on the shipped agent.
 - Every Monid data run costs $0: the layer inspects each endpoint before running and refuses any price above zero.
 
