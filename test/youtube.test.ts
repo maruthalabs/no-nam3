@@ -101,7 +101,7 @@ describe("buildCleanBubbles", () => {
       segments: [],
       failures: ["segment database did not answer"],
     });
-    expect(bubbles[1]).toContain("ad-free players are down");
+    expect(bubbles[1]).toContain("my watch page is down");
     expect(bubbles.at(-1)).toContain("segment database did not answer");
   });
 });

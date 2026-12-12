@@ -135,26 +135,22 @@ export async function fetchMeta(videoId: string): Promise<{ meta: VideoMeta | nu
   }
 }
 
-// Ad-free watch front doors, health-checked at runtime. First live one wins;
-// the youtube link stays as the honest fallback.
-export const AD_FREE_DOORS = [
-  { name: "piped", watch: (id: string) => `https://piped.video/watch?v=${id}` },
-  { name: "invidious", watch: (id: string) => `https://yt.chocolatemoo53.com/watch?v=${id}` },
-];
+// First-party watch page: our own player page running youtube's official
+// embed with sponsor auto-skip. No third-party player sites. The page is
+// health-checked at runtime; the youtube link stays as the honest fallback.
+export const WATCH_PAGE = (id: string) => `https://marutha.is-a.dev/watch?v=${id}`;
 
 export async function pickAdFreeLink(videoId: string): Promise<{ link: string; door: string }> {
-  for (const door of AD_FREE_DOORS) {
-    const link = door.watch(videoId);
-    try {
-      const response = await fetch(link, {
-        method: "GET",
-        headers: { "user-agent": "no-nam3-agent/1.0" },
-        redirect: "follow",
-      });
-      if (response.ok) return { link, door: door.name };
-    } catch {
-      // try the next door
-    }
+  const link = WATCH_PAGE(videoId);
+  try {
+    const response = await fetch(link, {
+      method: "GET",
+      headers: { "user-agent": "no-nam3-agent/1.0" },
+      redirect: "follow",
+    });
+    if (response.ok) return { link, door: "no nam3 watch" };
+  } catch {
+    // fall through to the youtube link
   }
   return { link: `https://www.youtube.com/watch?v=${videoId}`, door: "youtube" };
 }
@@ -187,13 +183,12 @@ export function buildCleanBubbles(input: {
   const bubbles: string[] = [];
   bubbles.push(`"${input.title}"\nby ${input.author}`);
   if (input.door === "youtube") {
-    bubbles.push(`ad-free players are down right now, so this is the youtube link:\n${input.adFreeLink}`);
-    bubbles.push("youtube's own ads may play on this one until a player door is back.");
+    bubbles.push(`my watch page is down right now, so this is the youtube link:\n${input.adFreeLink}`);
+    bubbles.push("youtube's own ads may play on this one until the watch page is back. the skip map below still applies.");
   } else {
-    bubbles.push(`watch ad-free (${input.door}, checked alive just now):\n${input.adFreeLink}`);
-    bubbles.push("zero youtube ads on that link. no pre-roll, no mid-roll.");
+    bubbles.push(`watch here (my own player page, checked alive just now):\n${input.adFreeLink}`);
+    bubbles.push("sponsor and promo parts auto-skip as they arrive. no third-party sites: the player is youtube's official embed on my page.");
     bubbles.push(`prefer youtube itself? same video, ads may play, skip map still applies:\nhttps://www.youtube.com/watch?v=${input.videoId}`);
-    bubbles.push("the ad-free link is a third-party player because youtube serves ads on its own pages for non-premium viewers. your pick, both work.");
   }
   if (input.segments.length > 0) {
     const lines = skipMapLines(input.segments).slice(0, 8);
