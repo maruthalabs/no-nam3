@@ -35,7 +35,7 @@ and fails at runtime with an internal error.
 ## Tools
 
 1. `clean_video` cleans one link: ad-free watch link (health-checked
-   player doors, honest YouTube fallback), skip map with seconds saved,
+   first-party watch page, honest YouTube fallback), skip map with seconds saved,
    top-comments room read.
 2. `find_videos` searches a topic through Monid and cleans the top picks.
 3. `skip_map` shows the full segment map for one video.
@@ -49,17 +49,19 @@ and fails at runtime with an internal error.
   marks. A 404 means no segments marked yet and reads as an honest empty
   map.
 - YouTube oEmbed: title, channel, thumbnail.
-- Ad-free doors: `piped.video`, then `yt.chocolatemoo53.com`, health
-  checked per request.
+- Ad-free watch page: `marutha.is-a.dev/watch` (first-party, YouTube's
+  official embed with sponsor auto-skip), health checked per request,
+  with an honest plain-YouTube fallback when it does not answer.
 - Monid free endpoints `/free/youtube/search` and
   `/free/youtube/comments`, inspect-first $0 price guard on every run.
 
 ## Checks
 
-- `bun test`: 14 tests on link parsing, segment math, and bubble honesty.
+- `bun test`: tests on link parsing, segment math, bubble honesty, and
+  the Monid $0 price guard.
 - `bunx tsc -p tsconfig.json --noEmit`: strict typecheck.
 - Live clean: `cleanVideo("aircAruvnKk")` returns the ad-free link, 4
-  marked segments, 88 seconds saved.
+  marked segments, 87 seconds saved.
 - Keiki Tests tab: greeting, link clean, topic search, premium cost,
   list. Every tool-backed reply must carry real data or a named outage;
   "internal error" is a failed check.

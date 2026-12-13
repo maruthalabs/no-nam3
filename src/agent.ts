@@ -8,8 +8,8 @@
 // the video with exact timestamps to skip, and a plain read of whether the
 // video is worth your time. Search runs through Monid's free YouTube
 // endpoints at $0; segment data comes from the SponsorBlock community
-// database; ad-free playback rides on public player front doors that the
-// agent health-checks on every request.
+// database; ad-free playback rides on the first-party watch page
+// (marutha.is-a.dev/watch), health-checked on every request.
 
 import { create, defineTool, type ToolContext } from "@onkeiki/agents";
 import { Effect, Schema } from "effect";
@@ -55,7 +55,7 @@ export const cleanVideoTool = defineTool({
   name: "clean_video",
   description:
     "Clean one YouTube video for ad-free watching. Input is a YouTube link or video id. Returns the title and channel, a health-checked ad-free watch link, the sponsor segments to skip with timestamps and total seconds saved, a read of the top comments when available, and ready-to-send bubbles.",
-  input: Schema.Struct({ link: Schema.String }),
+  input: Schema.Struct({ link: Schema.String.check(Schema.isMaxLength(500)) }),
   execute: (input, ctx) =>
     Effect.promise(async () => {
       const ref = parseVideoRef(input.link);
@@ -114,7 +114,7 @@ export const findVideosTool = defineTool({
   name: "find_videos",
   description:
     "Find YouTube videos about a topic through Monid's free search, then clean the top results: each comes back with an ad-free watch link and its skip count. Use when the user names a topic instead of pasting a link.",
-  input: Schema.Struct({ query: Schema.String }),
+  input: Schema.Struct({ query: Schema.String.check(Schema.isMaxLength(200)) }),
   execute: (input, ctx) =>
     Effect.promise(async () => {
       const key = await monidKeyFrom(ctx).catch(() => "");
@@ -194,7 +194,7 @@ export const skipMapTool = defineTool({
   name: "skip_map",
   description:
     "Show the full skip map for one YouTube video: every marked sponsor, promo, intro, and filler segment with exact timestamps and the total time saved.",
-  input: Schema.Struct({ link: Schema.String }),
+  input: Schema.Struct({ link: Schema.String.check(Schema.isMaxLength(500)) }),
   execute: (input) =>
     Effect.promise(async () => {
       const ref = parseVideoRef(input.link);

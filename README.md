@@ -73,7 +73,7 @@ Ask for a topic instead of a link ("find me videos about skincare") and it searc
 
 ## How it works
 
-- Keiki runs the iMessage line and the agent loop. `src/agent.ts` defines the agent with the `@onkeiki/agents` SDK (0.2.0) and syncs it with `kit.sync()`. The model is Keiki's Maru routing at high reasoning effort.
+- Keiki runs the iMessage line and the agent loop. `src/agent.ts` defines the agent with the `@onkeiki/agents` SDK (0.2.0) and syncs it with `kit.sync()`. The model is `meta/muse-ember-1.1:free` at high reasoning effort, chosen after eval rounds showed the routed front model merging tool bubbles; Ember relays structured output faithfully.
 - Tools: `clean_video` (one link in, watch link plus skip map plus room read out), `find_videos` (topic search through Monid, top picks cleaned), `skip_map` (the full segment map for one video), `premium_math` (the verified price comparison), and `my_list` (your cleaned videos and running seconds saved).
 - Monid supplies search and comments through pinned free endpoints (`src/monid.ts`): YouTube search and YouTube comments, each verified at $0 by live inspect. The data layer inspects every endpoint before running and refuses any price above $0, with a settled-cost check as the fallback guard, so the agent can never bill silently.
 - `src/youtube.ts` holds the ad-kill logic: video-id parsing for every YouTube link shape, the SponsorBlock community segment database (404 means no segments marked yet, handled as an honest empty map), YouTube's oEmbed title lookup, and the first-party watch page with a live health check and an honest YouTube fallback (manual timestamps) when it does not answer. Overlapping marks merge into one timeline so seconds are never double-counted, and failed lookups surface as named failures instead of fake zeros. Segment math, clock formatting, and bubble building are pure functions, unit-tested so replies stay clean over a real gateway: no markdown, no tables, no invented numbers.
@@ -90,13 +90,13 @@ no nam3 runs on the same working methods its builder uses, written into its inst
 ## Proof of work
 
 - Live clean of a real video (3Blue1Brown, "But what is a neural network?"): watch link through the first-party player page, 4 marked segments (intro, like-and-subscribe ask, sponsor ad, outro), 87 seconds of marked time. The exact bubbles that run produced are in the demo.
-- 14 of 14 unit tests pass on the YouTube logic (link parsing, clock formatting, segment parsing, saved-seconds math, bubble honesty cases), and the strict TypeScript typecheck is clean on the shipped agent.
+- The unit tests pass on the YouTube logic (link parsing, clock formatting, segment parsing, saved-seconds math, bubble honesty cases) and the Monid $0 price guard, and the strict TypeScript typecheck is clean on the shipped agent. CI runs both on every push and pull request.
 - Every Monid data run costs $0: the layer inspects each endpoint before running and refuses any price above zero.
 
 ## Honest limits
 
 - Sponsor segments come from a community database. Coverage grows over time; a brand-new video may have no marked segments yet, and the agent says so instead of promising a clean video.
-- Ad-free playback rides on public player instances. The agent health-checks them on every request and falls back to the YouTube link with a plain note when both are down.
+- Ad-free playback rides on the first-party watch page (`marutha.is-a.dev/watch`, YouTube's official embed with sponsor auto-skip). The agent health-checks it on every request and falls back to the plain YouTube link with a plain note when it does not answer.
 - Downloads and YouTube Music Premium are not replaced.
 
 ## Run it
@@ -104,8 +104,8 @@ no nam3 runs on the same working methods its builder uses, written into its inst
 ```
 bun install
 bun test
-KEIKI_API_KEY=<your keiki key>
-MONID_API_KEY=<your monid key>
+export KEIKI_API_KEY=<your keiki key>
+export MONID_API_KEY=<your monid key>
 bun run src/agent.ts
 ```
 
