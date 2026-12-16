@@ -33,13 +33,18 @@ export type VideoKind = "video" | "short" | "live";
 export function parseVideoRef(input: string): { id: string; kind: VideoKind } | null {
   const text = input.trim();
   if (/^[A-Za-z0-9_-]{11}$/.test(text)) return { id: text, kind: "video" };
-  const short = text.match(/youtube\.com\/shorts\/([A-Za-z0-9_-]{11})/i);
+  // Anchored hosts only: lookalike domains (notyoutube.com, youtube.com.evil)
+  // and 12+ char ids must not parse. ID must end at a non-id boundary.
+  const host = String.raw`(?<![A-Za-z0-9.-])(?:(?:www\.|m\.|music\.)?youtube\.com|(?:www\.)?youtube-nocookie\.com)`;
+  const id = String.raw`([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])`;
+  const short = text.match(new RegExp(`${host}/shorts/${id}`, "i"));
   if (short) return { id: short[1], kind: "short" };
-  const live = text.match(/youtube\.com\/live\/([A-Za-z0-9_-]{11})/i);
+  const live = text.match(new RegExp(`${host}/live/${id}`, "i"));
   if (live) return { id: live[1], kind: "live" };
   const patterns = [
-    /(?:youtube(?:-nocookie)?\.com\/(?:watch\?[^#]*v=|embed\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i,
-    /(?:piped\.video|invidious[^/]*|yt\.chocolatemoo53\.com|marutha\.is-a\.dev)\/watch\?[^#]*v=([A-Za-z0-9_-]{11})/i,
+    new RegExp(`${host}/(?:watch\?[^#\s]*?v=|embed/|v/)${id}`, "i"),
+    new RegExp(String.raw`(?<![A-Za-z0-9.-])youtu\.be/` + id, "i"),
+    new RegExp(String.raw`(?<![A-Za-z0-9.-])marutha\.is-a\.dev/watch\?[^#\s]*?v=` + id, "i"),
   ];
   for (const pattern of patterns) {
     const match = text.match(pattern);
@@ -64,7 +69,10 @@ export function normalizeComment(raw: string): string {
     .replace(/<[^>]+>/g, " ")
     .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&quot;/g, "'").replace(/&#39;/g, "'").replace(/&nbsp;/g, " ");
-  const flat = decoded.replace(/"/g, "'").replace(/\s+/g, " ").trim();
+  const flat = decoded
+    .replace(/https?:\/\/\S+|www\.\S+/gi, "[link removed]")
+    .replace(/@[A-Za-z0-9_.-]+/g, "[mention removed]")
+    .replace(/"/g, "'").replace(/\s+/g, " ").trim();
   if (flat.length <= 110) return flat;
   const cut = flat.slice(0, 110);
   const atWord = cut.slice(0, cut.lastIndexOf(" "));
@@ -249,36 +257,30 @@ export function buildCleanBubbles(input: {
   const adLike = merged.filter((seg) => AD_LIKE.has(seg.category));
   const adSaved = adLike.reduce((sum, seg) => sum + displayedSeconds(seg), 0);
   const bubbles: string[] = [];
+  const kindNote = input.kind === "live" ? "\nnote: live stream, skip map is a snapshot." : input.kind === "short" ? "\nnote: this is a short." : "";
   if (input.metaFailed || !input.title) {
-    bubbles.push("title unavailable for this one (youtube's lookup did not answer), but the link and skip map below are real.");
+    bubbles.push("title unavailable for this one (youtube's lookup did not answer), but the link and skip map below are real." + kindNote);
   } else {
-    bubbles.push(`"${input.title}"\nby ${input.author}`);
+    bubbles.push(`"${input.title}"\nby ${input.author}` + kindNote);
   }
-  if (input.kind === "live") bubbles.push("note: this is a live stream link, so the skip map is a snapshot and will grow as the stream runs.");
-  if (input.kind === "short") bubbles.push("note: this is a short, so marked seconds are counted against a short runtime.");
   if (input.door === "youtube") {
-    bubbles.push(`my watch page did not answer just now, so this is the youtube link:\n${input.adFreeLink}`);
-    bubbles.push("on youtube.com the timestamps below are manual skips; nothing auto-skips there, and youtube's own ads may play.");
+    bubbles.push(`my watch page did not answer just now, so this is the youtube link (timestamps are manual skips there, ads may play):\n${input.adFreeLink}`);
   } else {
-    bubbles.push(`watch here (my own player page, answered just now):\n${input.adFreeLink}`);
-    bubbles.push("when the player runs, it seeks past the marked sponsor parts below. youtube may still place its own ads inside its player on some videos.");
-    bubbles.push(`prefer youtube itself? same video; there the timestamps are manual and ads may play:\nhttps://www.youtube.com/watch?v=${input.videoId}`);
+    bubbles.push(`watch here (my own player page, answered just now; it seeks past marked sponsor parts, youtube may still place its own ads on some videos):\n${input.adFreeLink}\nprefer youtube itself? https://www.youtube.com/watch?v=${input.videoId} (manual skips, ads may play)`);
   }
+  const failNote = input.failures.length ? `\none honest note: ${input.failures.join("; ")}.` : "";
   if (input.segmentsFailed) {
-    bubbles.push("skip map unavailable right now: the sponsorblock database did not answer. that is not the same as zero marked parts.");
+    bubbles.push("skip map unavailable right now: the sponsorblock database did not answer. that is not the same as zero marked parts." + failNote);
   } else if (merged.length > 0) {
     const other = merged.length - adLike.length;
-    bubbles.push(
-      `skip map (sponsorblock community database): ${merged.length} marked parts, ${saved}s of marked time` +
-        (other > 0 ? ` (${adSaved}s sponsor/promo, ${saved - adSaved}s intro/outro/other)` : ""),
-    );
+    const header = `skip map (sponsorblock community database): ${merged.length} marked parts, ${saved}s of marked time` +
+      (other > 0 ? ` (${adSaved}s sponsor/promo, ${saved - adSaved}s intro/outro/other)` : "");
     const lines = skipMapLines(merged);
-    for (let i = 0; i < lines.length; i += 6) bubbles.push(lines.slice(i, i + 6).join("\n"));
+    for (let i = 0; i < lines.length; i += 6) {
+      bubbles.push((i === 0 ? header + "\n" : "") + lines.slice(i, i + 6).join("\n") + (i + 6 >= lines.length ? failNote : ""));
+    }
   } else {
-    bubbles.push("skip map: none marked yet in the sponsorblock database. that does not prove there are no sponsor reads; marks appear as viewers tag them.");
-  }
-  for (const failure of input.failures) {
-    bubbles.push(`one honest note: ${failure}.`);
+    bubbles.push("skip map: none marked yet in the sponsorblock database. that does not prove there are no sponsor reads; marks appear as viewers tag them." + failNote);
   }
   return bubbles;
 }
@@ -396,4 +398,57 @@ export async function commentsFallback(videoId: string): Promise<string[]> {
     if (out.length >= 3) break;
   }
   return out;
+}
+
+// --- transcript TLDR + chapters (extractive, deterministic, no model) ---
+export interface TranscriptSegment { startSec: number; text: string }
+
+function cleanSpeech(raw: string): string {
+  return raw.replace(/https?:\/\/\S+|www\.\S+/gi, "").replace(/@[A-Za-z0-9_.-]+/g, "")
+    .replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+export function transcriptSentences(segments: TranscriptSegment[]): Array<{ startSec: number; text: string }> {
+  const out: Array<{ startSec: number; text: string }> = [];
+  for (const seg of segments) {
+    const text = cleanSpeech(seg.text);
+    if (!text) continue;
+    for (const part of text.split(/(?<=[.!?])\s+/)) {
+      const t = part.trim();
+      if (t.split(/\s+/).length >= 4) out.push({ startSec: seg.startSec, text: t });
+    }
+  }
+  return out;
+}
+
+const STOP = new Set("the a an and or of to in is it you that this for on with as are was be have not but they i we he she so do at by from".split(" "));
+export function buildTranscriptBubbles(segments: TranscriptSegment[]): string[] {
+  const sentences = transcriptSentences(segments);
+  if (sentences.length === 0) return [];
+  const freq = new Map<string, number>();
+  for (const s of sentences) for (const w of s.text.toLowerCase().replace(/[^a-z0-9 ]/g, "").split(/\s+/)) {
+    if (w.length > 2 && !STOP.has(w)) freq.set(w, (freq.get(w) ?? 0) + 1);
+  }
+  const scored = sentences.map((s, i) => ({
+    ...s, i,
+    score: s.text.toLowerCase().replace(/[^a-z0-9 ]/g, "").split(/\s+/)
+      .reduce((sum, w) => sum + (freq.get(w) ?? 0), 0) / Math.max(1, s.text.split(/\s+/).length),
+  }));
+  const seen = new Set<string>();
+  const picks = [...scored].sort((a, b) => b.score - a.score)
+    .filter((s) => { const k = s.text.toLowerCase().slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; })
+    .slice(0, 3).sort((a, b) => a.i - b.i);
+  const clip = (t: string, n: number) => (t.length <= n ? t : t.slice(0, n - 1).trimEnd() + "…");
+  const tldr = "tldr (from captions):\n" + picks.map((s) => `• ${clip(s.text, 140)}`).join("\n");
+  const duration = Math.max(...segments.map((s) => s.startSec), 0);
+  const chapterCount = duration < 180 ? 3 : 5;
+  const chapters: string[] = [];
+  for (let c = 0; c < chapterCount; c++) {
+    const at = (duration / chapterCount) * c;
+    const near = sentences.find((s) => s.startSec >= at) ?? sentences[sentences.length - 1];
+    if (!near) continue;
+    const line = `${formatClock(near.startSec)} ${clip(near.text, 80)}`;
+    if (!chapters.includes(line)) chapters.push(line);
+  }
+  return chapters.length > 1 ? [tldr, "chapters:\n" + chapters.join("\n")] : [tldr];
 }

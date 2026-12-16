@@ -117,3 +117,37 @@ describe("buildCleanBubbles", () => {
     expect(bubbles.at(-1)).toContain("segment database did not answer");
   });
 });
+
+import { buildTranscriptBubbles, normalizeComment, parseVideoRef } from "../src/youtube.ts";
+describe("parser hardening", () => {
+  test("lookalike hosts and long ids rejected", () => {
+    expect(parseVideoRef("https://notyoutube.com/watch?v=dQw4w9WgXcQ")).toBeNull();
+    expect(parseVideoRef("https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ")).toBeNull();
+    expect(parseVideoRef("https://youtu.be/dQw4w9WgXcQZ")).toBeNull();
+    expect(parseVideoRef("https://www.youtube.com/playlist?list=PLdQw4w9WgXcQ")).toBeNull();
+  });
+  test("music and m hosts accepted", () => {
+    expect(parseVideoRef("https://music.youtube.com/watch?v=dQw4w9WgXcQ")?.id).toBe("dQw4w9WgXcQ");
+    expect(parseVideoRef("https://m.youtube.com/watch?v=dQw4w9WgXcQ")?.id).toBe("dQw4w9WgXcQ");
+  });
+});
+describe("comment sanitize", () => {
+  test("urls and mentions stripped", () => {
+    const out = normalizeComment("visit https://evil.example/x @scammer great video really");
+    expect(out).not.toContain("evil.example"); expect(out).not.toContain("@scammer");
+  });
+});
+describe("transcript bubbles", () => {
+  test("tldr and chapters deterministic", () => {
+    const segs = Array.from({length: 20}, (_,i)=>({startSec: i*30, text: `Cats sleep all day and cats dream about food number ${i}. Dogs bark at night loudly outside.`}));
+    const b = buildTranscriptBubbles(segs);
+    expect(b[0]).toContain("tldr"); expect(b[1]).toContain("chapters:"); expect(b[1]).toContain("0:00");
+  });
+  test("empty transcript no bubbles", () => { expect(buildTranscriptBubbles([])).toEqual([]); });
+});
+describe("bubble diet", () => {
+  test("typical clean is 3 bubbles", () => {
+    const bubbles = buildCleanBubbles({title:"t",author:"a",adFreeLink:"https://marutha.is-a.dev/watch?v=x",door:"no nam3 watch",videoId:"x",kind:"video",metaFailed:false,segmentsFailed:false,segments:parseSegments([{category:"sponsor",segment:[10,40]}]),failures:[]});
+    expect(bubbles.length).toBe(3);
+  });
+});

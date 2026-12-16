@@ -108,3 +108,11 @@ describe("parsers", () => {
     expect(out.map((c) => c.text)).toEqual(["high", "low"]);
   });
 });
+import { parseTranscript } from "../src/monid.ts";
+describe("parseTranscript", () => {
+  test("startMs shape", () => {
+    const t = parseTranscript({language:"en",segments:[{startMs:65000,durationMs:2000,text:"hello world"},{startMs:0,text:"intro here"}]});
+    expect(t.segments[0]?.startSec).toBe(0); expect(t.segments[1]?.startSec).toBe(65);
+  });
+  test("junk safe", () => { expect(parseTranscript(null).segments).toEqual([]); });
+});

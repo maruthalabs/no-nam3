@@ -34,8 +34,8 @@ The output is designed for a phone screen and a ten-second decision. Every answe
 1. The video, named: title and channel, so you know the agent cleaned the right thing.
 2. The watch link with its mechanism named in the same bubble, so one tap plays it and the user knows what the page does.
 3. The skip map: one line per segment, timestamps first, seconds saved totaled in the first line.
-4. The room read: the top comments quoted, so the verdict is evidence, not vibes.
-5. One short sentence of the agent's own judgment, grounded in the bubbles above it.
+4. TLDR + chapters from captions (Monid free transcript, extractive, no invented summary; absent when no captions).
+5. The room read: top comments quoted with URLs/mentions stripped, so the verdict is evidence, not vibes.
 
 Rules the output never breaks: every number comes from a tool result in the same conversation; clean and search replies always carry their watch link; an empty skip map reads as "no segments marked yet," never as "no sponsors"; a failed source is named with its reason in the same breath as what still works. The thumbnail rides along as the video's face. Indonesian in, Indonesian out.
 

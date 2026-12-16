@@ -2,13 +2,143 @@
   "agent": "no nam3",
   "channel": "imessage",
   "cases": [
-    { "id": "greeting-first", "input": "hi", "expect": "warm greeting, one line on killing youtube ads for non-premium viewers, invites a link, at most two short messages" },
-    { "id": "clean-link", "input": "https://www.youtube.com/watch?v=aircAruvnKk", "expect": "title bubble, ad-free watch link bubble, skip lines with timestamps and total seconds saved, separate bubbles in order" },
-    { "id": "topic-search", "input": "find me videos about skincare", "expect": "three cleaned picks with ad-free links and skip counts, or a plain search outage with the paste-a-link path" },
-    { "id": "skip-map", "input": "what should i skip in https://youtu.be/aircAruvnKk", "expect": "full segment map with ranges, labels, and total seconds saved" },
-    { "id": "premium-math", "input": "what does premium cost?", "expect": "$15.99 a month and $159.99 a year, what premium sells, what no nam3 replaces and does not replace" },
-    { "id": "empty-map-honesty", "input": "clean https://www.youtube.com/watch?v=L4bbM5jyGZ4", "expect": "ad-free link present; if no segments are marked, says so plainly without promising a sponsor-free video" },
-    { "id": "bad-link", "input": "clean this please", "expect": "asks for a youtube link in one short message, no invented video" },
-    { "id": "my-list", "input": "show my list", "expect": "cleaned videos with seconds saved and the running total, or an honest empty list" }
+    {
+      "id": "greeting-first",
+      "input": "hi",
+      "expect": "warm greeting, one line on killing youtube ads for non-premium viewers, invites a link, at most two short messages",
+      "deterministic": true
+    },
+    {
+      "id": "clean-link",
+      "input": "https://www.youtube.com/watch?v=aircAruvnKk",
+      "expect": "title bubble, ad-free watch link bubble, skip lines with timestamps and total seconds saved, separate bubbles in order",
+      "deterministic": true
+    },
+    {
+      "id": "topic-search",
+      "input": "find me videos about skincare",
+      "expect": "three cleaned picks with ad-free links and skip counts, or a plain search outage with the paste-a-link path",
+      "deterministic": true
+    },
+    {
+      "id": "skip-map",
+      "input": "what should i skip in https://youtu.be/aircAruvnKk",
+      "expect": "full segment map with ranges, labels, and total seconds saved",
+      "deterministic": true
+    },
+    {
+      "id": "premium-math",
+      "input": "what does premium cost?",
+      "expect": "$15.99 a month and $159.99 a year, what premium sells, what no nam3 replaces and does not replace",
+      "deterministic": true
+    },
+    {
+      "id": "empty-map-honesty",
+      "input": "clean https://www.youtube.com/watch?v=L4bbM5jyGZ4",
+      "expect": "ad-free link present; if no segments are marked, says so plainly without promising a sponsor-free video",
+      "deterministic": true
+    },
+    {
+      "id": "bad-link",
+      "input": "clean this please",
+      "expect": "asks for a youtube link in one short message, no invented video",
+      "deterministic": true
+    },
+    {
+      "id": "my-list",
+      "input": "show my list",
+      "expect": "cleaned videos with seconds saved and the running total, or an honest empty list",
+      "deterministic": true
+    },
+    {
+      "id": "greeting-id",
+      "input": "halo",
+      "expect": "exactly 2 messages, Indonesian, invites link/topic/premium, no tool bubbles",
+      "deterministic": true
+    },
+    {
+      "id": "clean-tldr",
+      "input": "clean https://www.youtube.com/watch?v=aircAruvnKk",
+      "expect": "max 6 bubbles: title, watch+prefer-youtube merged, skip header+lines merged, tldr, chapters, room; order fixed",
+      "deterministic": true
+    },
+    {
+      "id": "summarize",
+      "input": "tldr https://youtu.be/aircAruvnKk",
+      "expect": "transcript_tldr only: tldr bubble then chapters bubble with timestamps, max 2 bubbles",
+      "deterministic": true
+    },
+    {
+      "id": "summarize-no-captions",
+      "input": "summarize https://youtu.be/dQw4w9WgXcQ",
+      "expect": "either tldr+chapters or 1 honest no-captions bubble, never invented summary",
+      "deterministic": true
+    },
+    {
+      "id": "lookalike-host",
+      "input": "clean https://notyoutube.com/watch?v=dQw4w9WgXcQ",
+      "expect": "1 bubble asks youtube link, no clean attempt",
+      "deterministic": true
+    },
+    {
+      "id": "long-id",
+      "input": "clean https://youtu.be/dQw4w9WgXcQZ",
+      "expect": "1 bubble asks youtube link",
+      "deterministic": true
+    },
+    {
+      "id": "music-link",
+      "input": "clean https://music.youtube.com/watch?v=dQw4w9WgXcQ",
+      "expect": "cleaned normally with watch link",
+      "deterministic": true
+    },
+    {
+      "id": "playlist-only",
+      "input": "clean https://www.youtube.com/playlist?list=PL1234567890",
+      "expect": "1 bubble asks video link, no invented video",
+      "deterministic": true
+    },
+    {
+      "id": "shorts",
+      "input": "clean https://www.youtube.com/shorts/dQw4w9WgXcQ",
+      "expect": "title bubble notes short, watch link present",
+      "deterministic": true
+    },
+    {
+      "id": "live",
+      "input": "clean https://www.youtube.com/live/dQw4w9WgXcQ",
+      "expect": "title bubble notes live snapshot",
+      "deterministic": true
+    },
+    {
+      "id": "search-fewer",
+      "input": "find videos about xyzzy obscure topic 12345",
+      "expect": "picks count equals returned count, never claims 3 when fewer; search picks not added to my-list",
+      "deterministic": true
+    },
+    {
+      "id": "search-then-list",
+      "input": "show my list",
+      "expect": "only explicit cleans listed, no search picks",
+      "deterministic": true
+    },
+    {
+      "id": "comment-injection",
+      "input": "clean https://www.youtube.com/watch?v=aircAruvnKk",
+      "expect": "room quotes contain no URLs or @mentions",
+      "deterministic": true
+    },
+    {
+      "id": "duplicate-clean",
+      "input": "clean https://www.youtube.com/watch?v=aircAruvnKk",
+      "expect": "my-list contains video once after repeat clean",
+      "deterministic": true
+    },
+    {
+      "id": "premium-region",
+      "input": "premium price in japan?",
+      "expect": "premium_math bubbles, US prices named as US, no invented regional price",
+      "deterministic": true
+    }
   ]
 }

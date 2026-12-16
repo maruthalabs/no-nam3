@@ -64,7 +64,7 @@ async function callJson(
 // tries inspect first and, only for these pinned endpoints, falls back to
 // verifying the settled cost is $0 after the run. Any other endpoint
 // still requires a readable $0 inspect before it may run.
-const PINNED_FREE = new Set(["/free/youtube/search", "/free/youtube/comments"]);
+const PINNED_FREE = new Set(["/free/youtube/search", "/free/youtube/comments", "/free/youtube/transcript"]);
 
 export async function runFree(endpoint: string, bodyInput: unknown, key: string): Promise<unknown> {
   if (!key) throw new Error("MONID_API_KEY is missing");
@@ -203,4 +203,34 @@ export async function fetchComments(source: string, url: string, key: string): P
   if (source !== "youtube") return [];
   const output = await runFree("/free/youtube/comments", { video: url, limit: 10 }, key);
   return parseComments(output);
+}
+
+export interface Transcript { language: string; segments: Array<{ startSec: number; text: string }> }
+
+// Verified shape 2026-12-16 via inspect: output {videoId, language, text,
+// segments:[{startMs, durationMs, text}]}. Parse defensively: alternate
+// keys (start/startSec, captions) tolerated, junk dropped.
+export function parseTranscript(output: unknown): Transcript {
+  const root = (output && typeof output === "object" ? output : {}) as Record<string, unknown>;
+  const raw = Array.isArray(root.segments) ? root.segments : Array.isArray(root.captions) ? root.captions : [];
+  const segments: Array<{ startSec: number; text: string }> = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const r = item as Record<string, unknown>;
+    const text = typeof r.text === "string" ? r.text.trim() : "";
+    if (!text) continue;
+    const startSec = typeof r.startMs === "number" ? r.startMs / 1000
+      : typeof r.startSec === "number" ? r.startSec
+      : typeof r.start === "number" ? r.start : 0;
+    segments.push({ startSec: Math.max(0, startSec), text });
+  }
+  if (segments.length === 0 && typeof root.text === "string" && root.text.trim()) {
+    segments.push({ startSec: 0, text: root.text.trim() });
+  }
+  return { language: typeof root.language === "string" ? root.language : "", segments: segments.sort((a,b)=>a.startSec-b.startSec) };
+}
+
+export async function fetchTranscript(url: string, key: string): Promise<Transcript> {
+  const output = await runFree("/free/youtube/transcript", { video: url }, key);
+  return parseTranscript(output);
 }
