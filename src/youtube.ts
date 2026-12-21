@@ -42,9 +42,9 @@ export function parseVideoRef(input: string): { id: string; kind: VideoKind } | 
   const live = text.match(new RegExp(`${host}/live/${id}`, "i"));
   if (live) return { id: live[1], kind: "live" };
   const patterns = [
-    new RegExp(`${host}/(?:watch\?[^#\s]*?v=|embed/|v/)${id}`, "i"),
+    new RegExp(String.raw`${host}/(?:watch\?(?:[^#\s]*?&)?v=|embed/|v/)${id}`, "i"),
     new RegExp(String.raw`(?<![A-Za-z0-9.-])youtu\.be/` + id, "i"),
-    new RegExp(String.raw`(?<![A-Za-z0-9.-])marutha\.is-a\.dev/watch\?[^#\s]*?v=` + id, "i"),
+    new RegExp(String.raw`(?<![A-Za-z0-9.-])marutha\.is-a\.dev/watch\?(?:[^#\s]*?&)?v=${id}`, "i"),
   ];
   for (const pattern of patterns) {
     const match = text.match(pattern);
@@ -97,15 +97,18 @@ export function parseSegments(raw: unknown): SkipSegment[] {
     const record = item as Record<string, unknown>;
     const segment = record.segment;
     if (!Array.isArray(segment) || segment.length < 2) continue;
-    const start = Number(segment[0]);
-    const end = Number(segment[1]);
+    if (typeof segment[0] !== "number" || typeof segment[1] !== "number") continue;
+    const start = Math.max(0, segment[0]);
+    const end = segment[1];
     if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) continue;
-    const category = typeof record.category === "string" ? record.category : "sponsor";
+    // Allowlist: upstream category text is rendered into chat bubbles.
+    const category = typeof record.category === "string" && record.category in CATEGORY_LABELS
+      ? record.category : "sponsor";
     segments.push({
       category,
       start,
       end,
-      label: CATEGORY_LABELS[category] ?? category.replaceAll("_", " "),
+      label: CATEGORY_LABELS[category]!,
     });
   }
   return segments.sort((a, b) => a.start - b.start);
