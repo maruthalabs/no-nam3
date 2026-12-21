@@ -36,6 +36,24 @@ function priceOf(info: Record<string, unknown>): number | null {
   return null;
 }
 
+// Settled cost may arrive as number, numeric string, or nested
+// {amount:{value}} / {value}. Anything else is unreadable, not $0.
+export function costOf(result: Record<string, unknown>): number | null {
+  const raw = result.actualCost ?? result.cost;
+  const num = (v: unknown): number | null =>
+    typeof v === "number" && Number.isFinite(v) ? v
+    : typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v)) ? Number(v)
+    : null;
+  const direct = num(raw);
+  if (direct !== null) return direct;
+  if (raw && typeof raw === "object") {
+    const o = raw as Record<string, unknown>;
+    const amount = o.amount as Record<string, unknown> | number | undefined;
+    return num(o.value) ?? (typeof amount === "object" && amount ? num(amount.value) : num(amount));
+  }
+  return null;
+}
+
 async function callJson(
   method: string,
   path: string,
@@ -79,6 +97,9 @@ export async function runFree(endpoint: string, bodyInput: unknown, key: string)
     const msg = err instanceof Error ? err.message : String(err);
     if (msg.startsWith("refusing")) throw err;
     if (!PINNED_FREE.has(endpoint)) throw err;
+    // Fallback is only for the verified network-403 inspect refusal (or a
+    // transport failure). 401/429/unreadable-price must not proceed to run.
+    if (!/HTTP 403|fetch failed|network|ECONN|ETIMEDOUT/i.test(msg)) throw err;
     // Pinned free endpoint with inspect refused by the network: proceed,
     // and the settled-cost check below becomes the price guard.
   }
@@ -106,15 +127,16 @@ export async function runFree(endpoint: string, bodyInput: unknown, key: string)
       throw new Error(`run on ${endpoint} did not complete (status: ${status || "missing"})`);
     }
   }
-  if (result.output === undefined && result.result === undefined && result.data === undefined) {
-    throw new Error(`run on ${endpoint} completed without output`);
-  }
-  const cost = result.actualCost;
-  if (typeof cost === "number" && cost !== 0) {
+  const cost = costOf(result);
+  const costPresent = result.actualCost !== undefined || result.cost !== undefined;
+  if (cost !== null && cost !== 0) {
     throw new Error(`actualCost on ${endpoint} is ${cost}, expected 0`);
   }
-  if (!priceChecked && typeof cost !== "number") {
+  if (cost === null && (costPresent || !priceChecked)) {
     throw new Error(`run on ${endpoint} settled without a readable cost; refusing unguarded data`);
+  }
+  if (result.output === undefined && result.result === undefined && result.data === undefined) {
+    throw new Error(`run on ${endpoint} completed without output`);
   }
   return result.output ?? result.result ?? result.data ?? result;
 }
@@ -142,9 +164,10 @@ interface YouTubeVideo {
 // Pure parse of the verified YouTube output shape (live 2026-12-12):
 // output.videos[] with real views, likes, comments, and postedAt.
 export function parseYouTubeVideos(output: unknown, keyword: string): TrendSignal[] {
-  const videos: YouTubeVideo[] = Array.isArray(output)
-    ? (output as YouTubeVideo[])
-    : (((output as { videos?: YouTubeVideo[] }).videos ?? []) as YouTubeVideo[]);
+  const rawList = Array.isArray(output) ? output
+    : (output && typeof output === "object" ? (output as { videos?: unknown }).videos : null);
+  const videos = (Array.isArray(rawList) ? rawList : [])
+    .filter((v): v is YouTubeVideo => !!v && typeof v === "object");
   const out: TrendSignal[] = [];
   for (const v of videos) {
     if (!v.url) continue;
@@ -155,9 +178,9 @@ export function parseYouTubeVideos(output: unknown, keyword: string): TrendSigna
       source: "youtube",
       url: v.url,
       text,
-      views: Math.max(0, v.views ?? 0),
-      likes: Math.max(0, v.likes ?? 0),
-      comments: Math.max(0, v.comments ?? 0),
+      views: Number.isFinite(v.views) ? Math.max(0, v.views as number) : 0,
+      likes: Number.isFinite(v.likes) ? Math.max(0, v.likes as number) : 0,
+      comments: Number.isFinite(v.comments) ? Math.max(0, v.comments as number) : 0,
       ageHours,
       thumbnailUrl: v.thumbnailUrl ?? undefined,
     });
@@ -181,9 +204,10 @@ export interface PostComment {
 // output.comments[] with id, author, text, likes, replies,
 // postedAt. Exported for tests.
 export function parseComments(output: unknown): PostComment[] {
-  const items: Record<string, unknown>[] = Array.isArray(output)
-    ? (output as Record<string, unknown>[])
-    : (((output as { comments?: Record<string, unknown>[] }).comments ?? []) as Record<string, unknown>[]);
+  const rawItems = Array.isArray(output) ? output
+    : (output && typeof output === "object" ? (output as { comments?: unknown }).comments : null);
+  const items = (Array.isArray(rawItems) ? rawItems : [])
+    .filter((c): c is Record<string, unknown> => !!c && typeof c === "object");
   const out: PostComment[] = [];
   for (const c of items) {
     const text = typeof c.text === "string" ? c.text.trim() : "";
@@ -191,8 +215,8 @@ export function parseComments(output: unknown): PostComment[] {
     out.push({
       author: typeof c.author === "string" ? c.author : "someone",
       text,
-      likes: Math.max(0, typeof c.likes === "number" ? c.likes : 0),
-      replies: Math.max(0, typeof c.replies === "number" ? c.replies : 0),
+      likes: Math.max(0, typeof c.likes === "number" && Number.isFinite(c.likes) ? c.likes : 0),
+      replies: Math.max(0, typeof c.replies === "number" && Number.isFinite(c.replies) ? c.replies : 0),
     });
   }
   return out.sort((a, b) => b.likes - a.likes);
