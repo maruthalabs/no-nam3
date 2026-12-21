@@ -83,7 +83,8 @@ describe("buildCleanBubbles", () => {
       failures: [],
     });
     expect(bubbles[1]).toContain("marutha.is-a.dev/watch");
-    expect(bubbles.join("\n")).toContain("30s of marked time");
+    expect(bubbles.join("\n")).toContain("skip map:");
+    expect(bubbles.join("\n")).toContain("30s");
   });
   test("empty map reads honestly", () => {
     const bubbles = buildCleanBubbles({
@@ -113,7 +114,7 @@ describe("buildCleanBubbles", () => {
       segments: [],
       failures: ["segment database did not answer"],
     });
-    expect(bubbles[1]).toContain("my watch page did not answer");
+    expect(bubbles[1]).toContain("watch page down");
     expect(bubbles.at(-1)).toContain("segment database did not answer");
   });
 });
