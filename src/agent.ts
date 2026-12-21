@@ -188,9 +188,7 @@ export const findVideosTool = defineTool({
         });
       }
       const bubbles = [
-        results.length >= 3
-          ? `${results.length} picks for "${input.query}", each cleaned (watch page answered, skip map checked):`
-          : `${results.length} picks for "${input.query}" (search returned only ${results.length} usable videos just now), each cleaned (watch page answered, skip map checked):`,
+        `${results.length} picks for "${input.query}"${results.length < 3 ? ` (search returned only ${results.length} usable videos just now)` : ""}${results.every((r) => r.door !== "youtube" && !r.segmentsFailed) ? ", each cleaned (watch page answered, skip map checked)" : " (some links fell back; see notes per pick)"}:`,
         ...results.map((r, i) =>
           `${i + 1}. "${r.title}"${r.author ? `\nby ${r.author}` : ""}\n${r.adFreeLink}\n${r.segmentsFailed ? "skip map unavailable right now" : r.skipCount > 0 ? `${r.skipCount} marked parts inside, ${r.savedSeconds}s of marked time` : "no marked skips inside yet"}${r.door === "youtube" ? "\n(watch page down; youtube link, ads may play)" : ""}`,
         ),
