@@ -57,6 +57,38 @@ export function parseVideoId(input: string): string | null {
   return parseVideoRef(input)?.id ?? null;
 }
 
+// All distinct YouTube refs in a message, in order of appearance, max 5.
+// Same anchored-host rules as parseVideoRef; duplicates collapse to first.
+export function parseAllVideoRefs(input: string): Array<{ id: string; kind: VideoKind }> {
+  const text = input.trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(text)) return [{ id: text, kind: "video" }];
+  const host = String.raw`(?<![A-Za-z0-9.-])(?:(?:www\.|m\.|music\.)?youtube\.com|(?:www\.)?youtube-nocookie\.com)`;
+  const id = String.raw`([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])`;
+  const patterns: Array<[RegExp, VideoKind]> = [
+    [new RegExp(String.raw`${host}/shorts/${id}`, "gi"), "short"],
+    [new RegExp(String.raw`${host}/live/${id}`, "gi"), "live"],
+    [new RegExp(String.raw`${host}/(?:watch\?(?:[^#\s]*?&)?v=|embed/|v/)${id}`, "gi"), "video"],
+    [new RegExp(String.raw`(?<![A-Za-z0-9.-])youtu\.be/${id}`, "gi"), "video"],
+    [new RegExp(String.raw`(?<![A-Za-z0-9.-])marutha\.is-a\.dev/watch\?(?:[^#\s]*?&)?v=${id}`, "gi"), "video"],
+  ];
+  const found: Array<{ id: string; kind: VideoKind; at: number }> = [];
+  for (const [pattern, kind] of patterns) {
+    for (const match of text.matchAll(pattern)) {
+      found.push({ id: match[1]!, kind, at: match.index });
+    }
+  }
+  found.sort((a, b) => a.at - b.at);
+  const seen = new Set<string>();
+  const out: Array<{ id: string; kind: VideoKind }> = [];
+  for (const ref of found) {
+    if (seen.has(ref.id)) continue;
+    seen.add(ref.id);
+    out.push({ id: ref.id, kind: ref.kind });
+    if (out.length === 5) break;
+  }
+  return out;
+}
+
 // fetch with a hard timeout so a slow door never stalls a turn.
 export async function fetchT(url: string, init: RequestInit = {}, timeoutMs = 6000): Promise<Response> {
   return fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
@@ -260,30 +292,30 @@ export function buildCleanBubbles(input: {
   const adLike = merged.filter((seg) => AD_LIKE.has(seg.category));
   const adSaved = adLike.reduce((sum, seg) => sum + displayedSeconds(seg), 0);
   const bubbles: string[] = [];
-  const kindNote = input.kind === "live" ? "\nnote: live stream, skip map is a snapshot." : input.kind === "short" ? "\nnote: this is a short." : "";
+  const kindNote = input.kind === "live" ? "\nlive stream — skip map is a snapshot." : input.kind === "short" ? "\nshort." : "";
   if (input.metaFailed || !input.title) {
-    bubbles.push("title unavailable for this one (youtube's lookup did not answer), but the link and skip map below are real." + kindNote);
+    bubbles.push("title unavailable — link + skip map below are real." + kindNote);
   } else {
     bubbles.push(`"${input.title}"\nby ${input.author}` + kindNote);
   }
   if (input.door === "youtube") {
-    bubbles.push(`my watch page did not answer just now, so this is the youtube link (timestamps are manual skips there, ads may play):\n${input.adFreeLink}`);
+    bubbles.push(`watch page down — youtube link (ads may play):\n${input.adFreeLink}`);
   } else {
-    bubbles.push(`watch here (my own player page, answered just now; it seeks past marked sponsor parts, youtube may still place its own ads on some videos):\n${input.adFreeLink}\nprefer youtube itself? https://www.youtube.com/watch?v=${input.videoId} (manual skips, ads may play)`);
+    bubbles.push(`watch (marked sponsor parts auto-skip):\n${input.adFreeLink}`);
   }
-  const failNote = input.failures.length ? `\none honest note: ${input.failures.join("; ")}.` : "";
+  const failNote = input.failures.length ? `\nnote: ${input.failures.join("; ")}.` : "";
   if (input.segmentsFailed) {
-    bubbles.push("skip map unavailable right now: the sponsorblock database did not answer. that is not the same as zero marked parts." + failNote);
+    bubbles.push("skip map unavailable right now — not the same as zero marked parts." + failNote);
   } else if (merged.length > 0) {
     const other = merged.length - adLike.length;
-    const header = `skip map (sponsorblock community database): ${merged.length} marked parts, ${saved}s of marked time` +
+    const header = `skip map: ${merged.length} marked, ${saved}s` +
       (other > 0 ? ` (${adSaved}s sponsor/promo, ${saved - adSaved}s intro/outro/other)` : "");
     const lines = skipMapLines(merged);
     for (let i = 0; i < lines.length; i += 6) {
       bubbles.push((i === 0 ? header + "\n" : "") + lines.slice(i, i + 6).join("\n") + (i + 6 >= lines.length ? failNote : ""));
     }
   } else {
-    bubbles.push("skip map: none marked yet in the sponsorblock database. that does not prove there are no sponsor reads; marks appear as viewers tag them." + failNote);
+    bubbles.push("skip map: none marked yet — doesn't prove no sponsor reads." + failNote);
   }
   return bubbles;
 }
