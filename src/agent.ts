@@ -19,6 +19,7 @@ import {
   commentsFallback,
   fetchSegments,
   formatClock,
+  parseAllVideoRefs,
   parseVideoId,
   parseVideoRef,
   normalizeComment,
@@ -63,13 +64,46 @@ export const cleanVideoTool = defineTool({
   input: Schema.Struct({ link: Schema.String.check(Schema.isMaxLength(500)) }),
   execute: (input, ctx) =>
     Effect.promise(async () => {
-      const ref = parseVideoRef(input.link);
+      const refs = parseAllVideoRefs(input.link);
+      if (refs.length > 1) {
+        const picked = refs.slice(0, 3);
+        const cleanedAll = await Promise.all(picked.map((r) => cleanVideo(r.id, r.kind).catch(() => null)));
+        const bubbles: string[] = [];
+        let totalSaved = 0;
+        const lines = picked.map((r, i) => {
+          const c = cleanedAll[i];
+          if (!c) return `${i + 1}. https://www.youtube.com/watch?v=${r.id}\nclean failed for this one — paste it alone to retry.`;
+          totalSaved += c.savedSeconds;
+          const skip = c.segmentsFailed ? "skip map unavailable right now"
+            : c.segments.length > 0 ? `${c.segments.length} marked, ${c.savedSeconds}s`
+            : "none marked yet";
+          const door = c.door === "youtube" ? "\n(watch page down; youtube link, ads may play)" : "";
+          return `${i + 1}. "${c.title || "title unavailable"}"\n${c.adFreeLink}\n${skip}${door}`;
+        });
+        for (let i = 0; i < picked.length; i++) {
+          const c = cleanedAll[i];
+          if (c && !c.metaFailed && !c.segmentsFailed) {
+            await saveCleaned(ctx, { id: picked[i]!.id, title: c.title, savedSeconds: c.savedSeconds });
+          }
+        }
+        bubbles.push(`${picked.length} links cleaned, ${totalSaved}s marked time total:`);
+        bubbles.push(...lines);
+        if (refs.length > picked.length) bubbles.push(`+${refs.length - picked.length} more not cleaned (max 3 per message).`);
+        return {
+          ok: true,
+          bubbles,
+          bubbleCount: bubbles.length,
+          sendInstruction: `relay contract: send exactly ${bubbles.length} messages, one per bubble, in order, character for character. add nothing before, between, or after them. the attached media image rides with bubble 1 and is not an extra message.`,
+          media: mediaFor(cleanedAll.find((c) => c?.thumbnailUrl)?.thumbnailUrl ?? ""),
+        };
+      }
+      const ref = refs[0] ?? parseVideoRef(input.link);
       const videoId = ref?.id ?? null;
       if (!videoId) {
         return {
           ok: false,
           reason: "that text does not contain a youtube video link or id",
-          bubbles: ["i could not find a youtube video in that. paste a youtube link and i will clean it."],
+          bubbles: ["no youtube link in that — paste one and i'll clean it."],
           bubbleCount: 1,
           sendInstruction: "relay contract: send exactly 1 message, character for character. add nothing before, between, or after it.",
         };
@@ -109,7 +143,7 @@ export const cleanVideoTool = defineTool({
         }
       }
       if (topTexts.length > 0) {
-        roomLine = `before you tap, the room (top comments by likes):\n${topTexts.map((t) => `"${t}"`).join("\n")}`;
+        roomLine = `top comments:\n${topTexts.map((t) => `"${t}"`).join("\n")}`;
         bubbles.push(roomLine);
       }
       return {
@@ -161,7 +195,7 @@ export const findVideosTool = defineTool({
           reason: monidFailure || "no videos found",
           bubbles: [
             monidFailure
-              ? `video search hit a wall just now (${monidFailure}; ${fallbackFailure || "backup search unavailable"}). paste a link instead and i will clean it directly.`
+              ? `search is down right now (${monidFailure}; ${fallbackFailure || "backup search unavailable"}). paste a link instead.`
               : `i found no videos for "${input.query}". try different words, or paste a link.`,
           ],
           bubbleCount: 1,
@@ -188,7 +222,7 @@ export const findVideosTool = defineTool({
         });
       }
       const bubbles = [
-        `${results.length} picks for "${input.query}"${results.length < 3 ? ` (search returned only ${results.length} usable videos just now)` : ""}${results.every((r) => r.door !== "youtube" && !r.segmentsFailed) ? ", each cleaned (watch page answered, skip map checked)" : " (some links fell back; see notes per pick)"}:`,
+        `${results.length} picks for "${input.query}"${results.every((r) => r.door !== "youtube" && !r.segmentsFailed) ? ", each cleaned" : " (some fell back; notes per pick)"}:`,
         ...results.map((r, i) =>
           `${i + 1}. "${r.title}"${r.author ? `\nby ${r.author}` : ""}\n${r.adFreeLink}\n${r.segmentsFailed ? "skip map unavailable right now" : r.skipCount > 0 ? `${r.skipCount} marked parts inside, ${r.savedSeconds}s of marked time` : "no marked skips inside yet"}${r.door === "youtube" ? "\n(watch page down; youtube link, ads may play)" : ""}`,
         ),
@@ -225,7 +259,7 @@ export const skipMapTool = defineTool({
         return {
           ok: false,
           reason: failure,
-          bubbles: [`the segment database is quiet right now: ${failure}. try again in a bit.`],
+          bubbles: [`skip map unavailable right now: ${failure}.`],
           bubbleCount: 1,
           sendInstruction: "relay contract: send exactly 1 message, character for character. add nothing before, between, or after it.",
         };
@@ -235,7 +269,7 @@ export const skipMapTool = defineTool({
           ok: true,
           segments: [],
           savedSeconds: 0,
-          bubbles: ["no segments are marked in this video yet. the community marks them over time, so newer videos often start clean."],
+          bubbles: ["none marked yet — doesn't prove no sponsor reads."],
           bubbleCount: 1,
           sendInstruction: "relay contract: send exactly 1 message, character for character. add nothing before, between, or after it.",
         };
@@ -243,7 +277,7 @@ export const skipMapTool = defineTool({
       const saved = totalSavedSeconds(segments);
       const lines = skipMapLines(segments);
       const bubbles = [
-        `skip map (sponsorblock community database): ${segments.length} marked parts, ${saved}s of marked time`,
+        `skip map: ${segments.length} marked, ${saved}s`,
         ...Array.from({ length: Math.ceil(lines.length / 6) }, (_, i) => lines.slice(i * 6, i * 6 + 6).join("\n")),
       ];
       return {
@@ -263,12 +297,10 @@ export const premiumMathTool = defineTool({
   execute: () =>
     Effect.promise(async () => {
       const bubbles = [
-        "youtube premium us prices, checked 2026-12-12: $15.99 a month, or $159.99 a year.",
-        "that buys: ad-free videos, background play, downloads, youtube music premium.",
-        "i replace the ad part for free: my own watch page auto-skips every marked sponsor read, and the skip map shows the seconds saved. youtube can still place its own ads inside its player on some videos; premium removes those too.",
-        "i do not replace downloads or youtube music.",
-        "paying monthly only to dodge ads? that is $15.99 x 12 = $191.88 a year. the annual plan is $159.99, which is $31.89 less.",
-        "so my replacement is partial: sponsor reads gone, most ad pain gone, downloads and music still premium's. if ads are your only reason, the saving is up to that $191.88.",
+        "premium us, checked 2026-12-12: $15.99/mo or $159.99/yr — ad-free, background play, downloads, music.",
+        "i replace the ad part free: watch page auto-skips marked sponsor reads. youtube may still place its own ads on some videos; premium removes those too.",
+        "not replaced: downloads, youtube music.",
+        "ads your only reason? monthly is $191.88/yr, annual $159.99. saving up to that, minus the gaps above.",
       ];
       return {
         ok: true,
@@ -297,7 +329,7 @@ export const myListTool = defineTool({
         return {
           ok: true,
           videos: [],
-          bubbles: ["your list is empty so far. send me a youtube link and i will start it."],
+          bubbles: ["list is empty — send a youtube link to start it."],
           bubbleCount: 1,
           sendInstruction: "relay contract: send exactly 1 message, character for character. add nothing before, between, or after it.",
         };
@@ -305,7 +337,7 @@ export const myListTool = defineTool({
       const total = list.reduce((sum, item) => sum + (Number(item.savedSeconds) || 0), 0);
       const lines = list.slice(0, 12).map((item, i) => `${i + 1}. "${String(item.title ?? item.id)}" (${Number(item.savedSeconds) || 0}s saved)`);
       const bubbles = [
-        `your cleaned list: ${list.length} video${list.length === 1 ? "" : "s"}, ${total}s of marked time skipped so far`,
+        `your list: ${list.length} video${list.length === 1 ? "" : "s"}, ${total}s skipped`,
         ...Array.from({ length: Math.ceil(lines.length / 3) }, (_, i) => lines.slice(i * 3, i * 3 + 3).join("\n")),
         ...(list.length > 12 ? [`and ${list.length - 12} older ones in the full list.`] : []),
       ];
@@ -326,14 +358,14 @@ export const transcriptTool = defineTool({
     const ref = parseVideoRef(input.link);
     if (!ref) return { ok: false, bubbles: ["i need a youtube link to summarize it from captions."], bubbleCount: 1, sendInstruction: "relay contract: send exactly 1 message, character for character." };
     const key = await monidKeyFrom(ctx);
-    if (!key) return { ok: false, bubbles: ["caption summary is unavailable right now (transcript key missing). paste the link and i can still clean it."], bubbleCount: 1, sendInstruction: "relay contract: send exactly 1 message, character for character." };
+    if (!key) return { ok: false, bubbles: ["caption summary unavailable right now. i can still clean the link."], bubbleCount: 1, sendInstruction: "relay contract: send exactly 1 message, character for character." };
     try {
       const t = await fetchTranscript(`https://www.youtube.com/watch?v=${ref.id}`, key);
       const bubbles = buildTranscriptBubbles(t.segments);
       if (bubbles.length === 0) throw new Error("no captions");
       return { ok: true, bubbles, bubbleCount: bubbles.length, sendInstruction: `relay contract: send exactly ${bubbles.length} messages, one per bubble, in order, character for character. add nothing before, between, or after them.` };
     } catch {
-      return { ok: false, bubbles: ["no captions i can read on this one, so no honest tldr. i can still clean the link and map its skips."], bubbleCount: 1, sendInstruction: "relay contract: send exactly 1 message, character for character." };
+      return { ok: false, bubbles: ["no readable captions, so no honest tldr. i can still clean it."], bubbleCount: 1, sendInstruction: "relay contract: send exactly 1 message, character for character." };
     }
   }),
 });
