@@ -26,3 +26,24 @@ describe("audit fixes", () => {
     expect(parseVideoId("https://youtube.com/watch?t=5&v=dQw4w9WgXcQ")).toBe("dQw4w9WgXcQ");
   });
 });
+
+import { parseAllVideoRefs } from "../src/youtube";
+
+describe("parseAllVideoRefs", () => {
+  test("multiple links in order, deduped, kinds kept", () => {
+    const refs = parseAllVideoRefs(
+      "watch https://youtu.be/dQw4w9WgXcQ then https://www.youtube.com/shorts/abc123XYZ-_ and again https://youtube.com/watch?v=dQw4w9WgXcQ",
+    );
+    expect(refs).toEqual([
+      { id: "dQw4w9WgXcQ", kind: "video" },
+      { id: "abc123XYZ-_", kind: "short" },
+    ]);
+  });
+  test("caps at 5, ignores lookalikes, bare id works", () => {
+    const many = Array.from({ length: 7 }, (_, i) => `https://youtu.be/video${i}AAAAA`).join(" ");
+    expect(parseAllVideoRefs(many)).toHaveLength(5);
+    expect(parseAllVideoRefs("https://notyoutube.com/watch?v=dQw4w9WgXcQ")).toEqual([]);
+    expect(parseAllVideoRefs("dQw4w9WgXcQ")).toEqual([{ id: "dQw4w9WgXcQ", kind: "video" }]);
+    expect(parseAllVideoRefs("no links here")).toEqual([]);
+  });
+});
